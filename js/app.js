@@ -815,14 +815,16 @@ function finishQuiz() {
 }
 
 /* ================= 3D QUIZ ================= */
-const q3 = { mode: "find", layers: ["bone"], weak: true };
+const q3 = { mode: "find", layers: ["bone"], weak: true, spotSec: 60 };
 let quiz3d = null;
-const Q3_MODES = [{ id: "find", name: "Find it", icon: "" }, { id: "name", name: "Name it", icon: "" }, { id: "mixed", name: "Mixed", icon: "" }];
+const Q3_MODES = [{ id: "find", name: "Find it", icon: "" }, { id: "name", name: "Name it", icon: "" }, { id: "mixed", name: "Mixed", icon: "" }, { id: "spotter", name: "Spotter", icon: "" }];
+const SPOT_SECS = [30, 45, 60, 90, 120];
 const layerCount = id => (D.STRUCTURES_3D || []).filter(s => s.layer === id).length;
 const nameable = layer => layerCount(layer) >= 4;          // "Name it" needs 3 believable wrong options from the same layer
 const kbStr = kb => kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
 function q3Candidates() {
   const ls = new Set(q3.layers);
+  if (q3.mode === "spotter") return BANK3D.filter(q => ls.has(q.layer) && q.tag === "3d-name"); // typed answers: any layer works
   return BANK3D.filter(q => ls.has(q.layer) && (q3.mode === "mixed" ? (q.tag === "3d-find" || nameable(q.layer)) : q.tag === "3d-" + q3.mode && (q3.mode === "find" || nameable(q.layer))));
 }
 async function q3DownloadKB() {
@@ -836,6 +838,10 @@ function quiz3dSetupHtml() {
     <h3 class="q3d-h">3D quiz</h3>
     <p class="small muted">Find structures on the real 3D model, or name the highlighted one.</p>
     <div class="chip-row">${Q3_MODES.map(m => `<button class="chip ${m.id === q3.mode ? "active" : ""}" data-q3mode="${m.id}">${m.name}</button>`).join("")}</div>
+    <div class="q3-spot${q3.mode === "spotter" ? "" : " hidden"}" id="q3-spot">
+      <p class="small muted">Like a practical exam: each structure is tagged on the model and you have a set time to type or pick its name. You only see your results at the end.</p>
+      <label class="small">Time per structure <select id="q3-spotsec">${SPOT_SECS.map(n => `<option value="${n}"${n === q3.spotSec ? " selected" : ""}>${n} seconds</option>`).join("")}</select></label>
+    </div>
     <div class="q3d-layers">${D.LAYERS_3D.map(L => {
       const n = layerCount(L.id), off = !n;
       return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only") + (() => { const ls = (D.STRUCTURES_3D || []).filter(s => s.layer === L.id), k = ls.filter(s => s.schematic).length; return !k ? "" : k === ls.length ? " · schematic course" : " · partly schematic"; })()}</small></label>`;
@@ -856,7 +862,8 @@ function bindQuiz3dSetup() {
     info.textContent = !c.length ? (q3.layers.length ? "No questions for this mode with these layers. Layers with fewer than 4 structures only work with “Find it”." : "Pick at least one layer.")
       : `${c.length} questions available${due ? ` · ${due} due` : ""} · models ${kbStr(kb.total)}${kb.todo ? `, ${kbStr(kb.todo)} still to download` : ", all saved on this device"}`;
   };
-  $$("[data-q3mode]", box).forEach(b => b.onclick = () => { q3.mode = b.dataset.q3mode; $$("[data-q3mode]", box).forEach(x => x.classList.toggle("active", x === b)); refresh(); });
+  $$("[data-q3mode]", box).forEach(b => b.onclick = () => { q3.mode = b.dataset.q3mode; $$("[data-q3mode]", box).forEach(x => x.classList.toggle("active", x === b)); $("#q3-spot").classList.toggle("hidden", q3.mode !== "spotter"); refresh(); });
+  $("#q3-spotsec").onchange = e => { q3.spotSec = +e.target.value; };
   $$("[data-q3layer]", box).forEach(c => c.onchange = () => { q3.layers = $$("[data-q3layer]:checked", box).map(x => x.dataset.q3layer); refresh(); });
   $("#q3-weak").onchange = e => { q3.weak = e.target.checked; };
   $("#q3d-start").onclick = startQuiz3d;
@@ -867,7 +874,7 @@ async function startQuiz3d() {
   const kb = await q3DownloadKB();
   if (kb.todo > 10 * 1024 && !confirm(`This quiz downloads about ${kbStr(kb.todo)} of 3D models. They download once and are then saved on this device. Continue?`)) return;
   const qs = q3.weak ? weakPool(10, cands) : shuffle(cands).slice(0, 10);
-  quiz3d = { qs, i: 0, score: 0, answers: [], layers: q3.layers.slice(), answered: false, peel: false, ctl: null };
+  quiz3d = { qs, i: 0, score: 0, answers: [], layers: q3.layers.slice(), answered: false, peel: false, ctl: null, spot: q3.mode === "spotter", secs: q3.spotSec, timer: 0 };
   setCrumb("Quiz Mode", "3D");
   view.innerHTML = `<div class="quiz-wrap"><div class="quiz-card q3d-card">
     <div class="quiz-meta"><span id="q3-count">Loading models…</span><span class="tag" id="q3-tag">3D</span><span id="q3-score">Score: 0</span></div>
@@ -878,7 +885,7 @@ async function startQuiz3d() {
     <div id="q3-opts"></div><div id="quiz-explain"></div>
     <div class="quiz-foot"><button class="btn ghost small" id="q3-quit">Quit</button><button class="btn accent hidden" id="q3-next">Next</button></div>
   </div></div>`;
-  $("#q3-quit").onclick = () => { if (unmount3d) { unmount3d(); unmount3d = null; } quiz3d = null; renderQuiz(); };
+  $("#q3-quit").onclick = () => { if (quiz3d) clearInterval(quiz3d.timer); if (unmount3d) { unmount3d(); unmount3d = null; } quiz3d = null; renderQuiz(); };
   $("#q3-peel").onclick = () => { quiz3d.peel = !quiz3d.peel; $("#q3-peel").textContent = "Peel: " + (quiz3d.peel ? "on" : "off"); $("#q3-peel").classList.toggle("active", quiz3d.peel); };
   $("#q3-unhide").onclick = () => quiz3d.ctl && quiz3d.ctl.unhideAll();
   const session = quiz3d;
@@ -898,6 +905,7 @@ async function startQuiz3d() {
 }
 const s3 = id => D.STRUCTURES_3D.find(s => s.id === id);
 function q3Show() {
+  if (quiz3d.spot) return spotShow();
   const z = quiz3d, q = z.qs[z.i], s = s3(q.sid);
   z.answered = false; z.peel = false;
   z.ctl.clearMarks(); z.ctl.unhideAll(); z.ctl.ghostExcept(null);
@@ -922,7 +930,7 @@ function q3Show() {
     $$("[data-q3opt]").forEach(b => b.onclick = () => q3Answer(b.dataset.q3opt));
     z.ctl.ghostExcept(s.id);       // other muscles/vessels go see-through so the target is never hidden
     z.ctl.frame([s.id], 1.8);      // zoom to it, with some surroundings for context
-    z.ctl.mark(s.id, 0x2dd4bf);
+    z.ctl.mark(s.id, 0xc0412b);
   }
 }
 function q3Pick(id) {
@@ -956,16 +964,62 @@ function q3Answer(choice) {
   next.textContent = z.i + 1 >= z.qs.length ? "See results" : "Next";
   next.onclick = () => { z.i++; if (z.i >= z.qs.length) q3Finish(); else q3Show(); };
 }
+/* ---- Spotter: timed stations, typed answers, results only at the end ---- */
+const spotNorm = t => String(t).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ")
+  .replace(/\b(the|of|right|muscle|m|nerve|n|artery|a|vein|veins|v|bone)\b/g, " ").replace(/\s+/g, " ").trim();
+function spotCorrect(text, s) {
+  const t = spotNorm(text); if (!t) return false;
+  if ([s.name].concat(s.match.filter(m => !m.startsWith("re:"))).some(n => spotNorm(n) === t)) return true;
+  const raw = String(text).trim(); // pattern entries (e.g. "biceps" not followed by "femoris") must match the whole answer
+  return s.match.some(m => { if (!m.startsWith("re:")) return false; try { return new RegExp("^(?:" + m.slice(3) + ")$", "i").test(raw); } catch (e) { return false; } });
+}
+const fmtSec = n => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+function spotShow() {
+  const z = quiz3d, q = z.qs[z.i], s = s3(q.sid);
+  clearInterval(z.timer);
+  z.ctl.clearMarks(); z.ctl.unhideAll();
+  $("#q3-count").textContent = `Structure ${z.i + 1} / ${z.qs.length}`;
+  $("#q3-tag").textContent = "spotter";
+  $("#q3-bar").style.width = (z.i / z.qs.length * 100) + "%";
+  $("#q3-tools").classList.add("hidden"); $("#q3-next").classList.add("hidden"); $("#quiz-explain").innerHTML = "";
+  $("#q3-stem").textContent = "Name the tagged structure.";
+  const names = [...new Set(D.STRUCTURES_3D.filter(x => z.layers.includes(x.layer)).map(x => x.name))].sort();
+  $("#q3-opts").innerHTML = `<form class="spot-form" id="spot-form" autocomplete="off">
+      <input id="spot-in" list="spot-list" placeholder="Type or pick the name" aria-label="Structure name" autocapitalize="off" spellcheck="false">
+      <datalist id="spot-list">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+      <button class="btn accent" type="submit">${z.i + 1 >= z.qs.length ? "Finish" : "Next"}</button>
+    </form>`;
+  z.ctl.ghostExcept(s.id); z.ctl.frame([s.id], 4); z.ctl.mark(s.id, 0xc0412b); // wide view: like a real spotter, the context counts
+  const t0 = Date.now(), left = () => Math.max(0, z.secs - Math.floor((Date.now() - t0) / 1000));
+  const show = () => { const el = $("#q3-score"); if (el) { el.textContent = fmtSec(left()); el.classList.toggle("spot-low", left() <= 10); } };
+  show();
+  z.timer = setInterval(() => {
+    if (quiz3d !== z || !$("#spot-in")) return clearInterval(z.timer);
+    show(); if (!left()) spotSubmit(z.secs);
+  }, 250);
+  $("#spot-form").onsubmit = e => { e.preventDefault(); spotSubmit(Math.min(z.secs, Math.round((Date.now() - t0) / 1000))); };
+}
+function spotSubmit(used) {
+  const z = quiz3d, q = z.qs[z.i], s = s3(q.sid);
+  clearInterval(z.timer);
+  const text = ($("#spot-in") || {}).value || "", correct = spotCorrect(text, s);
+  if (correct) z.score++;
+  recordAnswer(q, correct);
+  z.answers.push({ q, typed: text.trim(), correct, used });
+  z.i++;
+  if (z.i >= z.qs.length) q3Finish(); else spotShow();
+}
 function q3Finish() {
   const z = quiz3d, pct = Math.round(z.score / z.qs.length * 100);
   if (unmount3d) { unmount3d(); unmount3d = null; }
   QS3().sessions++; QS3().best = Math.max(QS3().best, pct);
-  QS3().last = { score: pct, mode: q3.mode, layers: z.layers }; save();
+  QS3().last = { score: pct, mode: z.spot ? "spotter" : q3.mode, layers: z.layers }; save();
   const review = z.answers.map(a => { const s = s3(a.q.sid), c = a.choice ? s3(a.choice) : null;
+    if (z.spot) return `<div class="review-item"><div class="q">${esc(s.name)} <span class="muted small">· ${a.used >= z.secs ? "time ran out" : a.used + " s"}</span></div><div class="${a.correct ? "a" : "w"}">${a.correct ? "Correct" + (spotNorm(a.typed) !== spotNorm(s.name) ? " (you wrote: " + esc(a.typed) + ")" : "") : "You: " + esc(a.typed || "no answer")}</div></div>`;
     return `<div class="review-item"><div class="q">${a.q.tag === "3d-find" ? "Find" : "Name"}: ${esc(s.name)}</div><div class="${a.correct ? "a" : "w"}">${a.correct ? "Correct" : "You: " + esc(c ? c.name : "—") + " · Correct: " + esc(s.name)}</div></div>`; }).join("");
   view.innerHTML = `<div class="quiz-wrap"><div class="quiz-card">
     <div class="score-big">${pct}%</div>
-    <p style="text-align:center;color:var(--muted)">${z.score} / ${z.qs.length} correct in 3D · ${pct >= 80 ? "Well done." : pct >= 60 ? "Good. Go over the misses below." : "Keep going: look around the 3D atlas and try again."}</p>
+    <p style="text-align:center;color:var(--muted)">${z.score} / ${z.qs.length} correct ${z.spot ? "in Spotter" : "in 3D"} · ${pct >= 80 ? "Well done." : pct >= 60 ? "Good. Go over the misses below." : "Keep going: look around the 3D atlas and try again."}</p>
     <div class="quiz-foot" style="justify-content:center;gap:10px"><button class="btn accent" id="q3-again">Retry new session</button><button class="btn" id="q3-home">Back to quiz</button></div>
     <h4 class="sec-h">Review</h4>${review}
   </div></div>`;

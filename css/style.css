@@ -491,3 +491,11 @@ figure.plate figcaption b{color:var(--text);margin-right:4px}
 #theme-top .i-sun{display:none}
 :root[data-theme="dark"] #theme-top .i-sun{display:inline}
 :root[data-theme="dark"] #theme-top .i-moon{display:none}
+
+/* 3D quiz: Spotter */
+.q3-spot{margin:10px 0 4px}
+.q3-spot select{margin-left:6px;font:inherit;padding:4px 6px;border:1px solid var(--line2);border-radius:4px;background:var(--panel);color:var(--ink)}
+.spot-form{display:flex;gap:8px;margin-top:10px}
+.spot-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line2);border-radius:4px;background:var(--panel);color:var(--ink)}
+.spot-form input:focus{outline:2px solid rgba(var(--accent-rgb),.4);outline-offset:1px}
+#q3-score.spot-low{color:var(--accent);font-weight:600}
