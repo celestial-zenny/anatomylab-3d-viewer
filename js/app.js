@@ -474,7 +474,9 @@ function renderNerves() {
   $$("#nerve-plexus .seg").forEach(g => g.onclick = () => {
     const seg = g.dataset.seg;
     const match = D.NERVES.find(x => x.path[x.path.length - 1] === seg) || D.NERVES.find(x => x.path.includes(seg) && (seg.startsWith("br-") || seg.startsWith("cord-")));
-    if (match) { nerveSel = match.id; renderNerves(); }
+    if (match) { nerveSel = match.id; renderNerves(); return; }
+    const via = D.NERVES.filter(x => x.path.includes(seg)).map(x => x.name);
+    if (via.length) toast("Carries fibres to: " + via.join(", ") + ". Tap a nerve below to trace it.");
   });
   bindMarks();
 }
