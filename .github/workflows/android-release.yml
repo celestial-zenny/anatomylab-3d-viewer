@@ -26,7 +26,8 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-test.${GITHUB_RUN_NUMBER}"; fi
           IFS=. read -r MA MI PA <<< "${V%%-*}"
           echo "name=$V" >> "$GITHUB_OUTPUT"
-          echo "code=$(( MA * 10000 + MI * 100 + PA ))" >> "$GITHUB_OUTPUT"
+          CODE=$(( MA * 10000 + MI * 100 + PA )); [ "$CODE" -gt 0 ] || CODE=1   # test builds are 0.0.0
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "Building version $V"
 
       - name: Stop if a release build has no signing key
