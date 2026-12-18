@@ -87,7 +87,8 @@ jobs:
           OUT="$RUNNER_TEMP/out/AnatomyLab-${{ steps.v.outputs.name }}.apk"
           cp "$APK" "$OUT"
           if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
-            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$OUT" | grep -i "signer #1 certificate SHA-256"
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$OUT" | tee "$RUNNER_TEMP/certs.txt"
+            grep -qi "certificate SHA-256 digest" "$RUNNER_TEMP/certs.txt" # newer apksigner words the signer line differently
           fi
           cp "$OUT" "$RUNNER_TEMP/out/AnatomyLab.apk"
           (cd "$RUNNER_TEMP/out" && sha256sum AnatomyLab-*.apk > SHA256SUMS.txt && ls -l)
