@@ -1,7 +1,8 @@
 /* AnatomyLab · data-3d.js — upper- and lower-limb structures for the 3D viewer.
    Meshes: BodyParts3D (Database Center for Life Science), as per-structure binary STL files
    in the Kevin-Mattheus-Moerman/BodyParts3D GitHub repo. All structures are RIGHT side.
-   Licence: CC BY-SA 2.1 Japan — keep the attribution in the footer.
+   Licence: CC BY 4.0 (dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html). Keep the attribution
+   in the footer and on the About screen.
    kb = size of the raw STL files (input to tools/glb). The app downloads the compressed
    models/*.glb files instead; their sizes are in models/manifest.json. */
 (function (g) {

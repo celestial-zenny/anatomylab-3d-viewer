@@ -2,3 +2,8 @@ node_modules/
 .env
 .env.*
 .DS_Store
+
+# Android signing keys never go in the repo
+*.jks
+*.keystore
+keystore.b64

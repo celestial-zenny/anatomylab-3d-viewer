@@ -136,7 +136,8 @@ const MODULES = [
   { id: "lesions", num: "07", ico: "🎯", name: "Nerve Lesion Simulator" },
   { id: "vascular", num: "08", ico: "🚨", name: "Vascular Injury & Bleeding" },
   { id: "3d", ico: "🧊", name: "3D Atlas" },
-  { id: "quiz", ico: "📝", name: "Quiz" }
+  { id: "quiz", ico: "📝", name: "Quiz" },
+  { id: "about", ico: "", name: "About" }
 ];
 let TOPICS = {};
 const buildTopics = () => ({
@@ -1040,6 +1041,25 @@ function focusFromArg(arg) {
 }
 let unmount3d = null, load3dSeq = 0;
 const loadScript = src => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+/* ================= ABOUT ================= */
+function renderAbout() {
+  setCrumb("About");
+  const app = !!window.AL_APP;
+  view.innerHTML = `<div class="toc about">
+    <h1>About AnatomyLab</h1>
+    <p class="toc-intro">A free study aid for limb anatomy: spaces, blood supply, nerves, lesions, clinical notes, a 3D atlas and quizzes.</p>
+    <h2 class="toc-h">Version</h2>
+    <p>${esc(window.AL_VERSION || "dev")}${app ? " (Android app)" : " (website)"}</p>
+    <h2 class="toc-h">Educational use only</h2>
+    <p>This app is for learning, not for clinical decisions. The diagrams are schematic and the notes may contain mistakes. Check everything against your atlas and your lecturers.</p>
+    <h2 class="toc-h">Privacy</h2>
+    <p>No data leaves your device. Your progress and quiz results are saved only on this device, and there are no accounts, analytics or trackers. ${app ? "The app works fully offline: every page, font and 3D model is bundled inside it." : "Pages and 3D models are downloaded from this website once and then kept on your device so they work offline."} You can export or delete your progress from the menu at any time.</p>
+    <h2 class="toc-h">3D models</h2>
+    <p>3D models: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">CC BY 4.0</a>. The models were simplified and compressed for this app.</p>
+    <p class="small muted">Three.js (MIT licence) draws the 3D view. Headings use Source Serif 4 (SIL Open Font License).</p>
+  </div>`;
+}
+
 function render3d(arg) {
   const R = REGIONS[region];
   setCrumb("3D Atlas", R.short);
@@ -1085,6 +1105,7 @@ function route() {
     case "vascular": renderVascular(); break;
     case "quiz": renderQuiz(arg); break;
     case "3d": render3d(arg); break;
+    case "about": renderAbout(); break;
     default: renderHome();
   }
 }

@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.celestialzenny.anatomylab",
+  "appName": "AnatomyLab",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f6f1e7",
+    "allowMixedContent": false
+  }
+}

@@ -42,7 +42,7 @@
     <main id="view"></main>
     <footer id="foot">
       <span>AnatomyLab is a study aid. The diagrams are schematic, so check them against your atlas and course notes. Educational use only, not clinical decision support.</span>
-      <span class="attrib">3D models: <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC BY-SA 2.1 Japan</a>.</span>
+      <span class="attrib">3D models: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">CC BY 4.0</a>. The models were simplified and compressed for this app. <a href="#/about">About this app</a></span>
     </footer>
   </div>
 </div>
@@ -63,6 +63,7 @@
 <script src="js/svg-nerve.js"></script>
 <script src="js/svg-vasc.js"></script>
 <script src="js/svg-ll.js"></script>
+<script src="js/version.js"></script>
 <script src="js/app.js"></script>
 <script>
 (function () { // night study mode
@@ -73,7 +74,7 @@
     try { localStorage.setItem("anatomylab_theme", root.dataset.theme || "light"); } catch (e) {} sync(); };
   sync();
 })();
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.AL_APP) { // the Android app bundles everything already
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 </script>

@@ -1,0 +1,102 @@
+name: Android app
+
+# Push a version tag (git tag v1.0.0 && git push origin v1.0.0) to build a signed release APK
+# and publish it as a GitHub Release. "Run workflow" on the Actions tab makes a test build
+# (signed if the secrets exist) and keeps the APK as a downloadable artifact only.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-test.${GITHUB_RUN_NUMBER}"; fi
+          IFS=. read -r MA MI PA <<< "${V%%-*}"
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$(( MA * 10000 + MI * 100 + PA ))" >> "$GITHUB_OUTPUT"
+          echo "Building version $V"
+
+      - name: Stop if a release build has no signing key
+        if: startsWith(github.ref, 'refs/tags/') && env.HAS_KEY != 'true'
+        run: |
+          echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing. See docs/RELEASING.md."
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build web bundle
+        working-directory: app
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/build-www.mjs --version "${{ steps.v.outputs.name }}"
+          npx cap sync android
+
+      - name: Decode signing key
+        if: env.HAS_KEY == 'true'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: app/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionName="${{ steps.v.outputs.name }}" -PversionCode="${{ steps.v.outputs.code }}"
+          mkdir -p "$RUNNER_TEMP/out"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          OUT="$RUNNER_TEMP/out/AnatomyLab-${{ steps.v.outputs.name }}.apk"
+          cp "$APK" "$OUT"
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$OUT" | grep -i "signer #1 certificate SHA-256"
+          fi
+          cp "$OUT" "$RUNNER_TEMP/out/AnatomyLab.apk"
+          (cd "$RUNNER_TEMP/out" && sha256sum AnatomyLab-*.apk > SHA256SUMS.txt && ls -l)
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Keep test build
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnatomyLab-${{ steps.v.outputs.name }}
+          path: ${{ runner.temp }}/out/AnatomyLab-*.apk
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.name }}"
+          cat > notes.md <<NOTES
+          AnatomyLab ${V} for Android.
+
+          Download **AnatomyLab.apk** below and open it on your phone. Step-by-step install instructions are in the [README](https://github.com/${GITHUB_REPOSITORY}#install-on-android).
+
+          The app works fully offline. Educational use only: check everything against your atlas and your lecturers.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --title "AnatomyLab ${V}" --notes-file notes.md \
+            "$RUNNER_TEMP/out/AnatomyLab.apk" "$RUNNER_TEMP/out/AnatomyLab-${V}.apk" "$RUNNER_TEMP/out/SHA256SUMS.txt"

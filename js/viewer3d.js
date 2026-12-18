@@ -11,6 +11,11 @@
 
 const THREE_VER = "0.187.0";
 const CDN = `https://cdn.jsdelivr.net/npm/three@${THREE_VER}`;
+/* The Android app bundles three.js (app/vendor) and sets window.AL_LOCAL_LIBS, so it makes no
+   network calls. Its index.html also has an import map for the bare "three" specifier. */
+const lib = p => window.AL_LOCAL_LIBS
+  ? new URL("../vendor/three/" + (p || "build/three.module.js"), import.meta.url).href
+  : `${CDN}/${p ? p + "/" : ""}+esm`;
 const OLD_STL_CACHE = "al3d-stl-v1"; // raw STLs from earlier versions: deleted to free space
 const PARALLEL = 4;                 // simultaneous downloads
 
@@ -315,10 +320,10 @@ export function mount(el, api, focus, opts) {
   async function boot() {
     try {
       const [T, gl, mo, orbit] = await Promise.all([
-        import(`${CDN}/+esm`),
-        import(`${CDN}/examples/jsm/loaders/GLTFLoader.js/+esm`),
-        import(`${CDN}/examples/jsm/libs/meshopt_decoder.module.js/+esm`),
-        import(`${CDN}/examples/jsm/controls/OrbitControls.js/+esm`)
+        import(lib("")),
+        import(lib("examples/jsm/loaders/GLTFLoader.js")),
+        import(lib("examples/jsm/libs/meshopt_decoder.module.js")),
+        import(lib("examples/jsm/controls/OrbitControls.js"))
       ]);
       THREE = T; GLTFLoader = gl.GLTFLoader; MeshoptDecoder = mo.MeshoptDecoder; OrbitControls = orbit.OrbitControls;
       await MeshoptDecoder.ready;
