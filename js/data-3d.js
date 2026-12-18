@@ -4,7 +4,8 @@
    Licence: CC BY 4.0 (dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html). Keep the attribution
    in the footer and on the About screen.
    kb = size of the raw STL files (input to tools/glb). The app downloads the compressed
-   models/*.glb files instead; their sizes are in models/manifest.json. */
+   models/*.glb files instead; their sizes are in models/manifest.json.
+   Nerves are not in BodyParts3D: they are schematic tubes (see the end of STRUCTURES_3D). */
 (function (g) {
 "use strict";
 
@@ -198,7 +199,42 @@ const STRUCTURES_3D = [
   { id: "internal-iliac-a", rg: "ll", name: "Internal iliac artery", layer: "artery", files: ["FMA18809"], kb: 22, link: { module: "flow", topic: "cruciate" }, match: ["internal iliac", "internal iliac a."] },
   { id: "common-iliac-v", rg: "ll", name: "Common iliac vein", layer: "vein", files: ["FMA21387"], kb: 43, link: { module: "clinical", topic: "varicose" }, match: ["common iliac vein", "common iliac v."] },
   { id: "external-iliac-v", rg: "ll", name: "External iliac vein", layer: "vein", files: ["FMA18885"], kb: 64, link: { module: "spaces", topic: "femoral-triangle" }, match: ["external iliac vein", "external iliac v."] },
-  { id: "internal-iliac-v", rg: "ll", name: "Internal iliac vein", layer: "vein", files: ["FMA18887"], kb: 25, link: { module: "flow", topic: "cruciate" }, match: ["internal iliac vein", "internal iliac v."] }
+  { id: "internal-iliac-v", rg: "ll", name: "Internal iliac vein", layer: "vein", files: ["FMA18887"], kb: 25, link: { module: "flow", topic: "cruciate" }, match: ["internal iliac vein", "internal iliac v."] },
+  /* Nerves: BodyParts3D has none, so these are drawn as tubes through landmark points.
+     schematic: true = no mesh file; the viewer builds the tube. r = tube radius in mm.
+     path: [bone id, x, y, z] = a point given as fractions of that bone's bounding box
+     (BodyParts3D frame: x right-to-left, y front-to-back, z up), so it follows the bone model.
+     lesions: lesion ids (Lesion Simulator) that injure this nerve; lit up in lesion mode. */
+  { id: "n-lat-cord", name: "Lateral cord (brachial plexus)", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.6, link: { module: "lesions", topic: "lat-cord" }, lesions: ["lat-cord"], match: ["lateral cord"],
+    path: [["clavicle", 0.432, 0.62, 0.086], ["scapula", 0.445, 0.127, 0.62], ["scapula", 0.173, 0.155, 0.43]] },
+  { id: "n-post-cord", name: "Posterior cord (brachial plexus)", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.6, link: { module: "lesions", topic: "post-cord" }, lesions: ["post-cord"], match: ["posterior cord"],
+    path: [["scapula", 0.7, 0.282, 0.81], ["scapula", 0.427, 0.3, 0.608], ["scapula", 0.173, 0.318, 0.43]] },
+  { id: "n-med-cord", name: "Medial cord (brachial plexus)", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.6, link: { module: "lesions", topic: "med-cord" }, lesions: ["med-cord"], match: ["medial cord"],
+    path: [["scapula", 0.736, 0.218, 0.759], ["scapula", 0.464, 0.227, 0.544], ["scapula", 0.218, 0.227, 0.386]] },
+  { id: "n-musculocutaneous", name: "Musculocutaneous nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.8, link: { module: "nerves", topic: "musculocutaneous" }, lesions: ["erb","lat-cord","root-c5","mc-l"], match: ["musculocutaneous"],
+    path: [["scapula", 0.173, 0.155, 0.43], ["scapula", 0.009, 0.064, 0.209], ["humerus", 0.564, -0.06, 0.423], ["humerus", 0.366, -0.02, 0.195], ["humerus", 0.168, 0.04, 0.049], ["radius", 0.583, 0.358, 0.803], ["radius", 0.3, 0.358, 0.454]] },
+  { id: "n-axillary", name: "Axillary nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.8, link: { module: "nerves", topic: "axillary" }, lesions: ["erb","post-cord","root-c5","axillary-neck"], match: ["axillary nerve","re:axillary n\\."],
+    path: [["scapula", 0.173, 0.318, 0.43], ["scapula", 0.009, 0.445, 0.354], ["humerus", 0.515, 1.1, 0.684], ["humerus", 0.317, 0.78, 0.694], ["humerus", 0.337, 0.24, 0.71]] },
+  { id: "n-radial", name: "Radial nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2, link: { module: "nerves", topic: "radial" }, lesions: ["erb","post-cord","radial-groove","pin"], match: ["radial nerve","re:radial n\\."],
+    path: [["scapula", 0.173, 0.318, 0.43], ["humerus", 0.713, 0.94, 0.586], ["humerus", 0.465, 1.14, 0.423], ["humerus", 0.267, 1.08, 0.261], ["humerus", 0.099, 0.64, 0.13], ["humerus", 0.02, 0.24, 0.033], ["radius", 0.467, 0.433, 0.629], ["radius", 0.25, 0.328, 0.279], ["radius", 0.083, 0.134, 0.061]] },
+  { id: "n-median", name: "Median nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2, link: { module: "nerves", topic: "median" }, lesions: ["klumpke","lat-cord","med-cord","root-t1","median-prox","cts"], match: ["median nerve","re:median n\\."],
+    path: [["scapula", 0.173, 0.173, 0.399], ["humerus", 0.713, 0.22, 0.456], ["humerus", 0.594, 0.2, 0.228], ["humerus", 0.366, 0.1, 0.033], ["radius", 0.75, 0.418, 0.629], ["radius", 0.567, 0.328, 0.279], ["capitate", 0.625, 0.118, 0.783], ["mc3", 0.55, 0.167, 0.677]] },
+  { id: "n-ulnar", name: "Ulnar nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2, link: { module: "nerves", topic: "ulnar" }, lesions: ["klumpke","med-cord","root-t1","ulnar-elbow","guyon"], match: ["ulnar nerve","re:ulnar n\\."],
+    path: [["scapula", 0.218, 0.227, 0.386], ["humerus", 0.733, 0.54, 0.456], ["humerus", 0.673, 0.84, 0.228], ["humerus", 0.594, 1.14, 0.065], ["ulna", 0.843, 0.625, 0.746], ["radius", 0.967, 0.537, 0.454], ["radius", 0.733, 0.179, 0.105], ["mc5", 0.4, 0.32, 1.2], ["mc5", 0.3, -0.04, 0.6]] },
+  { id: "n-femoral", rg: "ll", name: "Femoral nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.4, link: { module: "nerves", topic: "femoral" }, lesions: ["femoral-l"], match: ["femoral nerve","re:femoral n\\."],
+    path: [["hip-bone", 0.555, 0.449, 0.87], ["hip-bone", 0.438, 0.268, 0.63], ["hip-bone", 0.359, 0.087, 0.438], ["hip-bone", 0.32, 0.145, 0.197], ["femur", 0.563, 0.013, 0.675], ["femur", 0.652, 0.187, 0.425], ["femur", 0.848, 0.453, 0.061], ["tibia", 0.882, 0.424, 0.549], ["tibia", 0.882, 0.47, 0.116]] },
+  { id: "n-obturator", rg: "ll", name: "Obturator nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2, link: { module: "nerves", topic: "obturator" }, lesions: ["obturator-l"], match: ["obturator nerve","re:obturator n\\."],
+    path: [["hip-bone", 0.633, 0.594, 0.822], ["hip-bone", 0.594, 0.413, 0.534], ["hip-bone", 0.594, 0.246, 0.303], ["hip-bone", 0.539, 0.246, 0.101], ["femur", 0.777, 0.187, 0.675], ["femur", 0.804, 0.32, 0.493]] },
+  { id: "n-sciatic", rg: "ll", name: "Sciatic nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 3.2, link: { module: "nerves", topic: "sciatic" }, lesions: ["sciatic-l","l5-radic"], match: ["sciatic"],
+    path: [["hip-bone", 0.594, 0.884, 0.702], ["hip-bone", 0.398, 0.942, 0.495], ["hip-bone", 0.281, 0.87, 0.269], ["femur", 0.429, 0.853, 0.675], ["femur", 0.473, 0.907, 0.357], ["femur", 0.563, 1.013, 0.152]] },
+  { id: "n-tibial", rg: "ll", name: "Tibial nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.4, link: { module: "nerves", topic: "tibial" }, lesions: ["sciatic-l","l5-radic","tarsal-tunnel-l"], match: ["tibial nerve","re:tibial n\\."],
+    path: [["femur", 0.563, 1.013, 0.152], ["femur", 0.598, 1.173, 0.039], ["tibia", 0.513, 1.03, 0.78], ["tibia", 0.487, 0.879, 0.549], ["tibia", 0.566, 0.879, 0.231], ["talus", 1.024, 0.982, 0.857], ["talus", 0.902, 0.86, 0], ["calcaneus", 0.609, 0.137, 0.34]] },
+  { id: "n-common-fibular", rg: "ll", name: "Common fibular nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 2.2, link: { module: "nerves", topic: "common-fibular" }, lesions: ["sciatic-l","l5-radic","common-fibular"], match: ["common fibular","common peroneal"],
+    path: [["femur", 0.563, 1.013, 0.152], ["femur", 0.357, 1.04, 0.061], ["fibula", 0.147, 0.875, 0.983], ["fibula", -0.088, 0.375, 0.926], ["tibia", -0.066, 0.379, 0.853]] },
+  { id: "n-deep-fibular", rg: "ll", name: "Deep fibular nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.7, link: { module: "nerves", topic: "deep-fibular" }, lesions: ["sciatic-l","l5-radic","common-fibular","deep-fibular-l"], match: ["deep fibular","deep peroneal"],
+    path: [["tibia", -0.066, 0.379, 0.853], ["tibia", 0.171, 0.439, 0.694], ["tibia", 0.25, 0.424, 0.405], ["tibia", 0.382, 0.273, 0.101], ["talus", 0.463, -0.088, 0.486], ["mt2", 1.176, 0.735, 0.75], ["mt2", 1.059, 0.294, 0.458]] },
+  { id: "n-superficial-fibular", rg: "ll", name: "Superficial fibular nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.7, link: { module: "nerves", topic: "superficial-fibular" }, lesions: ["sciatic-l","l5-radic","common-fibular","sup-fibular-l"], match: ["superficial fibular","superficial peroneal"],
+    path: [["tibia", -0.066, 0.379, 0.853], ["fibula", 0.147, 0.313, 0.741], ["fibula", 0.265, 0.375, 0.456], ["tibia", 0.039, 0.348, 0.202], ["tibia", 0.171, 0.045, 0.029], ["mt2", 0, 0.735, 0.833]] }
 ];
 
 const stlUrl = file => BP3D_BASE + file + ".stl";
@@ -241,7 +277,7 @@ function modelManifest() {
   })();
   return manifestP;
 }
-const groupKey = s => (s.rg || "ul") + "-" + s.layer;
+const groupKey = s => (s.rg || "ul") + "-" + (s.schematic ? "bone" : s.layer); // tubes are placed on the bones
 const glbUrl = (key, man) => new URL(`models/${key}.glb?v=${man.files[key].hash}`, location.href).href;
 /* KB to download for these structures: { total, todo } (todo = not yet saved on the device) */
 async function modelKB(list) {

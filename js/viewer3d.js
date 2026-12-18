@@ -78,7 +78,7 @@ export function mount(el, api, focus, opts) {
             <input type="checkbox" data-layer="${L.id}" ${L.id === "bone" || (quizMode && (opts.layers || []).includes(L.id)) ? "checked" : ""} ${L.items.length ? "" : "disabled"}>
             <i style="background:#${LAYER_COLORS[L.id].toString(16).padStart(6, "0")}"></i>
             <span>${esc(L.name)}</span>
-            <small data-layerinfo="${L.id}">${L.items.length ? `${L.items.length}` : "not in dataset"}</small></label>`).join("")}
+            <small data-layerinfo="${L.id}">${L.items.length ? `${L.items.length}${L.items[0].schematic ? " · schematic course" : ""}` : "not in dataset"}</small></label>`).join("")}
         </div>
         <p class="small muted" id="v3d-cachenote"></p>
         <div class="panel v3d-info" id="v3d-info"><p class="hint">Tap a structure to identify it. Drag to rotate, pinch to zoom, two-finger drag to pan.</p></div>
@@ -105,6 +105,7 @@ export function mount(el, api, focus, opts) {
   const focusIds = new Set(focus ? focus.ids.filter(id => state[id]) : []);
   const forced = new Set(focusIds);   // shown even while their layer toggle is off
   const paralysed = new Set(lesion ? lesion.paralysed : []);
+  const injured = new Set(lesion ? lesion.injured || [] : []); // nerve tubes shown in red
   const marks = new Map();           // quiz: id -> colour
   const hiddenIds = new Set();       // quiz peel mode
   let readyResolve; const ready = new Promise(r => readyResolve = r);
@@ -162,9 +163,32 @@ export function mount(el, api, focus, opts) {
     })().catch(e => { delete groups[key]; throw e; });
     return groups[key];
   }
+  /* Nerves (not in BodyParts3D): a tube along a smooth curve through landmark points. Each
+     point is a fraction of a bone's bounding box, so the course follows the bone model. */
+  let hitMat = null;
+  function addTube(s, root) {
+    const boxes = {};
+    const pts = s.path.map(([bone, fx, fy, fz]) => {
+      if (!boxes[bone]) { const n = root.getObjectByName(bone); if (!n) throw new Error("no bone " + bone); boxes[bone] = new THREE.Box3().setFromObject(n); }
+      const { min, max } = boxes[bone];
+      return new THREE.Vector3(min.x + fx * (max.x - min.x), min.y + fy * (max.y - min.y), min.z + fz * (max.z - min.z));
+    });
+    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+    const segs = Math.max(24, Math.round(curve.getLength() / 4));
+    const hurt = injured.has(s.id);
+    const mat = new THREE.MeshStandardMaterial({ color: hurt ? 0xd8322a : LAYER_COLORS.nerve, roughness: 0.45, emissive: hurt ? 0xff2a1a : 0x000000, emissiveIntensity: hurt ? 0.55 : 0.45 });
+    state[s.id].material = mat;
+    if (!hitMat) hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    [[s.r, mat, 10], [Math.max(s.r * 2.2, 5), hitMat, 6]].forEach(([r, m, radial]) => { // thin tube + wider invisible one so it's easy to tap
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, r, radial, false), m);
+      mesh.userData.sid = s.id; mesh.visible = isVisible(s);
+      model.add(mesh); state[s.id].meshes.push(mesh);
+    });
+  }
   async function loadStructure(s) {
     const root = await loadGroup(D.groupKey(s));
     if (dead) return;
+    if (s.schematic) return addTube(s, root);
     const node = root.getObjectByName(s.id);
     if (!node) throw new Error("not in model file");
     const parts = []; node.traverse(o => { if (o.isMesh) parts.push(o); });
@@ -241,6 +265,7 @@ export function mount(el, api, focus, opts) {
   function paint() {
     Object.entries(state).forEach(([id, st]) => {
       if (!st.material || paralysed.has(id)) return;
+      if (injured.has(id) && !marks.has(id) && selected !== id) { st.material.emissive.setHex(0xff2a1a); st.material.emissiveIntensity = 0.55; return; }
       if (marks.has(id)) { st.material.emissive.setHex(marks.get(id)); st.material.emissiveIntensity = 0.6; return; }
       const on = selected ? id === selected : (!lesion && focusIds.has(id));
       st.material.emissive.setHex(on ? 0x2dd4bf : 0x000000);
@@ -255,7 +280,7 @@ export function mount(el, api, focus, opts) {
     if (!focus) return `<p class="hint">Tap a structure to identify it. Drag to rotate, pinch to zoom, two-finger drag to pan.</p>`;
     if (lesion) return `<div class="kicker">Lesion mode</div><h2>${esc(lesion.name)}</h2><div class="sub">${esc(lesion.site)}</div>
       <h4>Injured nerve${lesion.nerves.length > 1 ? "s" : ""}</h4><ul class="tight v3d-injured">${lesion.nerves.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
-      <p class="hint">Nerves aren't in the BodyParts3D dataset, so the injured nerve is listed here rather than drawn.</p>
+      <p class="hint">${injured.size ? `Shown in red: ${esc([...injured].map(nameOf).join(", "))}. Nerves are drawn as a schematic course, not traced from a scan.` : "This nerve isn't drawn in 3D."}</p>
       <h4>Paralysed muscles (greyed out)</h4>${paralysed.size ? chipList(paralysed) : `<p class="hint">None of the 3D muscles are named in this lesion's motor list.</p>`}
       ${studyBtn(focus.study.module, focus.study.topic, "Lesion Simulator")}`;
     return `<h2>${esc(focus.title)}</h2><div class="sub">${esc(focus.sub || "")}</div>
@@ -273,13 +298,13 @@ export function mount(el, api, focus, opts) {
     const info = $("#v3d-info"), label = $("#v3d-label");
     label.classList.toggle("hidden", !id && !focus);
     if (!id) {
-      if (focus) label.innerHTML = lesion ? `<span class="v3d-red">${esc(lesion.name)}</span> · paralysed muscles greyed` : `${esc(focus.title)} · ${focusIds.size} highlighted`;
+      if (focus) label.innerHTML = lesion ? `<span class="v3d-red">${esc(lesion.name)}</span> · ${injured.size ? "injured nerve red, " : ""}paralysed muscles greyed` : `${esc(focus.title)} · ${focusIds.size} highlighted`;
       info.innerHTML = focusPanel(); bindPanel(); paint(); return;
     }
     const s = S.find(x => x.id === id), L = D.LAYERS_3D.find(l => l.id === s.layer);
-    label.innerHTML = `${esc(s.name)}${paralysed.has(id) ? " · paralysed" : ""} <a href="#" id="v3d-label-go">study →</a>`;
+    label.innerHTML = `${esc(s.name)}${s.schematic ? " · schematic course" : ""}${paralysed.has(id) ? " · paralysed" : ""}${injured.has(id) ? " · injured" : ""} <a href="#" id="v3d-label-go">study →</a>`;
     $("#v3d-label-go").onclick = e => { e.preventDefault(); goTopic(s.link.module, s.link.topic); };
-    info.innerHTML = `<h2>${esc(s.name)}</h2><div class="sub">${esc(L.name.replace(/s$/, ""))} · right side · ${s.files.length > 1 ? s.files.length + " parts" : "1 part"}${paralysed.has(id) ? ` · <b class="v3d-red">paralysed in ${esc(lesion.name)}</b>` : ""}</div>
+    info.innerHTML = `<h2>${esc(s.name)}</h2><div class="sub">${esc(L.name.replace(/s$/, ""))} · right side · ${s.schematic ? "schematic course" : s.files.length > 1 ? s.files.length + " parts" : "1 part"}${injured.has(id) ? ` · <b class="v3d-red">injured in ${esc(lesion.name)}</b>` : ""}${paralysed.has(id) ? ` · <b class="v3d-red">paralysed in ${esc(lesion.name)}</b>` : ""}</div>
       ${studyBtn(s.link.module, s.link.topic)}
       <button class="btn ghost small" id="v3d-back" style="width:100%;justify-content:center;margin-top:8px">${focus ? "← Back to " + esc(lesion ? lesion.name : focus.title) : "Clear selection"}</button>`;
     bindPanel(); paint();
@@ -375,7 +400,7 @@ export function mount(el, api, focus, opts) {
       if (dead) return;
       layers.forEach(L => { // layer sizes from the manifest
         const small = el.querySelector(`[data-layerinfo="${L.id}"]`), f = L.items.length && man.files[D.groupKey(L.items[0])];
-        if (small && f) small.textContent = `${L.items.length} · ${mb(f.kb)}`;
+        if (small && f && !L.items[0].schematic) small.textContent = `${L.items.length} · ${mb(f.kb)}`;
       });
       const note = $("#v3d-cachenote"); if (!note) return;
       note.textContent = kb.todo < kb.total ? `${mb(kb.total - kb.todo)} of ${mb(kb.total)} saved on this device, so it won't download again.` : `Models (${mb(kb.total)} in all) download once, then load from this device.`;
@@ -432,6 +457,7 @@ export function mount(el, api, focus, opts) {
     if (controls) controls.dispose();
     if (model) model.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
     Object.values(state).forEach(st => st.material && st.material.dispose());
+    if (hitMat) hitMat.dispose();
     if (renderer) { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); }
   }
   unmount.ctl = ctl;

@@ -838,7 +838,7 @@ function quiz3dSetupHtml() {
     <div class="chip-row">${Q3_MODES.map(m => `<button class="chip ${m.id === q3.mode ? "active" : ""}" data-q3mode="${m.id}">${m.name}</button>`).join("")}</div>
     <div class="q3d-layers">${D.LAYERS_3D.map(L => {
       const n = layerCount(L.id), off = !n;
-      return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only")}</small></label>`;
+      return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only") + ((D.STRUCTURES_3D || []).some(s => s.layer === L.id && s.schematic) ? " · schematic course" : "")}</small></label>`;
     }).join("")}</div>
     <label class="toggle-row q3d-weak"><input type="checkbox" id="q3-weak" ${q3.weak ? "checked" : ""}> <span>Prioritise weak spots <small class="muted">(missed + overdue first, then new)</small></span></label>
     <p class="small muted" id="q3-info"></p>
@@ -1040,7 +1040,8 @@ function focusFor(mod, topic) {
   const uniq = a => [...new Set(a)];
   if (mod === "nerves") {
     const n = D.NERVES.find(x => x.id === topic); if (!n) return null;
-    return { ids: uniq(muscles(named(n.motor.join(" ; ")).concat(linked))), title: n.name + " nerve", sub: "Muscles it supplies · " + n.roots, study: { module: mod, topic } };
+    const tube = linked.filter(id => D.STRUCTURES_3D.find(s => s.id === id).schematic); // the nerve itself (schematic course)
+    return { ids: uniq(tube.concat(muscles(named(n.motor.join(" ; ")).concat(linked)))), title: n.name + " nerve", sub: "Muscles it supplies · " + n.roots + (tube.length ? " · nerve drawn as a schematic course" : ""), study: { module: mod, topic } };
   }
   if (mod === "spaces") {
     const sp = D.SPACES.find(x => x.id === topic); if (!sp) return null;
@@ -1053,7 +1054,8 @@ function focusFor(mod, topic) {
   if (mod === "lesions") {
     const L = D.LESIONS.find(x => x.id === topic); if (!L) return null;
     const para = uniq(muscles(named(L.motor.map(m => m[0]).join(" ; "))));
-    return { ids: para, title: L.name, study: { module: mod, topic }, lesion: { name: L.name, site: L.siteLabel, nerves: L.nerves, paralysed: para } };
+    const hurt = D.STRUCTURES_3D.filter(s => (s.lesions || []).includes(topic)).map(s => s.id); // nerve tubes to light up
+    return { ids: para.concat(hurt), title: L.name, study: { module: mod, topic }, lesion: { name: L.name, site: L.siteLabel, nerves: L.nerves, paralysed: para, injured: hurt } };
   }
   return null;
 }

@@ -114,6 +114,7 @@ const manifestPath = path.join(outDir, "manifest.json");
 const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : { files: {} };
 const groups = {};
 for (const s of D.STRUCTURES_3D) {
+  if (s.schematic) continue; // nerve tubes: built in the viewer, no mesh file
   const key = (s.rg || "ul") + "-" + s.layer;
   (groups[key] = groups[key] || []).push(s);
 }
