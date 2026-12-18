@@ -770,11 +770,9 @@ function q3Candidates() {
   const ls = new Set(q3.layers);
   return BANK3D.filter(q => ls.has(q.layer) && (q3.mode === "mixed" ? (q.tag === "3d-find" || nameable(q.layer)) : q.tag === "3d-" + q3.mode && (q3.mode === "find" || nameable(q.layer))));
 }
-async function savedSTL() { try { return new Set((await (await caches.open("al3d-stl-v1")).keys()).map(r => r.url)); } catch (e) { return new Set(); } }
 async function q3DownloadKB() {
-  const keys = await savedSTL(), ls = new Set(["bone"].concat(q3.layers));
-  const list = D.STRUCTURES_3D.filter(s => ls.has(s.layer));
-  return { total: list.reduce((a, s) => a + s.kb, 0), todo: list.filter(s => s.files.some(f => !keys.has(D.stlUrl(f)))).reduce((a, s) => a + s.kb, 0) };
+  const ls = new Set(["bone"].concat(q3.layers));
+  try { return await D.modelKB(D.STRUCTURES_3D.filter(s => ls.has(s.layer))); } catch (e) { return { total: 0, todo: 0 }; }
 }
 function quiz3dSetupHtml() {
   if (!D.STRUCTURES_3D) return "";

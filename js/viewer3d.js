@@ -1,5 +1,6 @@
 /* AnatomyLab · viewer3d.js — 3D atlas (ES module, loaded only on #/3d).
-   Three.js + STLLoader + OrbitControls from cdn.jsdelivr.net; meshes streamed from BodyParts3D.
+   Three.js + GLTFLoader (+ meshopt decoder) + OrbitControls from cdn.jsdelivr.net. Meshes come from
+   models/<region>-<layer>.glb (BodyParts3D, simplified and compressed by tools/glb).
    mount(el, api, focus) builds the viewer inside el and returns an unmount() function.
    focus (optional) = { ids, title, sub, study: {module, topic}, lesion: {name, site, nerves, paralysed} }:
    those structures are loaded first, highlighted and framed by the camera. In lesion mode the
@@ -10,7 +11,7 @@
 
 const THREE_VER = "0.187.0";
 const CDN = `https://cdn.jsdelivr.net/npm/three@${THREE_VER}`;
-const STL_CACHE = "al3d-stl-v1";   // own name so sw.js version bumps never delete it
+const OLD_STL_CACHE = "al3d-stl-v1"; // raw STLs from earlier versions: deleted to free space
 const PARALLEL = 4;                 // simultaneous downloads
 
 const LAYER_COLORS = { bone: 0xe8dcc4, muscle: 0xb5483f, nerve: 0xf2c94c, artery: 0xff2a1a, vein: 0x3f6fd8 };
@@ -20,27 +21,28 @@ function hasWebGL() {
   catch (e) { return false; }
 }
 
-/* fetch an STL once; afterwards serve it from the Cache API */
-async function getSTL(url, signal) {
+/* fetch a model file once; afterwards serve it from the Cache API (D.GLB_CACHE) */
+async function getModel(url, cacheName, signal) {
   let cache = null;
-  try { if ("caches" in window) cache = await caches.open(STL_CACHE); } catch (e) { cache = null; }
+  try { if ("caches" in window) cache = await caches.open(cacheName); } catch (e) { cache = null; }
   if (cache) { const hit = await cache.match(url); if (hit) return hit.arrayBuffer(); }
-  const res = await fetch(url, { signal, mode: "cors" });
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error("HTTP " + res.status);
-  if (cache) { try { await cache.put(url, res.clone()); } catch (e) { /* storage full: still usable */ } }
+  if (cache) {
+    try { // drop older builds of the same file
+      const base = url.split("?")[0];
+      for (const k of await cache.keys()) if (k.url.split("?")[0] === base && k.url !== url) await cache.delete(k);
+      await cache.put(url, res.clone());
+    } catch (e) { /* storage full: still usable */ }
+  }
   return res.arrayBuffer();
 }
 /* KB of these structures that are not yet saved on the device */
 export async function uncachedKB(list, D) {
-  let keys = new Set();
-  try { keys = new Set((await (await caches.open(STL_CACHE)).keys()).map(r => r.url)); } catch (e) {}
-  return list.filter(s => s.files.some(f => !keys.has(D.stlUrl(f)))).reduce((a, s) => a + s.kb, 0);
+  try { return (await D.modelKB(list)).todo; } catch (e) { return 0; }
 }
 export const BIG_KB = 10 * 1024; // ask before downloading more than this
-async function cachedCount(urls) {
-  try { const c = await caches.open(STL_CACHE); const keys = new Set((await c.keys()).map(r => r.url)); return urls.filter(u => keys.has(u)).length; }
-  catch (e) { return 0; }
-}
+if ("caches" in window) caches.delete(OLD_STL_CACHE).catch(() => {});
 
 const mb = kb => kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
 
@@ -50,7 +52,7 @@ export function mount(el, api, focus, opts) {
   const { D, esc, goTopic, moduleName } = api;
   const S = D.STRUCTURES_3D;
   const byLayer = id => S.filter(s => s.layer === id);
-  const layers = D.LAYERS_3D.map(L => ({ ...L, items: byLayer(L.id), kb: byLayer(L.id).reduce((a, s) => a + s.kb, 0) }));
+  const layers = D.LAYERS_3D.map(L => ({ ...L, items: byLayer(L.id) }));
 
   el.innerHTML = `
     <div class="v3d-wrap${quizMode ? " v3d-quiz" : ""}">
@@ -71,7 +73,7 @@ export function mount(el, api, focus, opts) {
             <input type="checkbox" data-layer="${L.id}" ${L.id === "bone" || (quizMode && (opts.layers || []).includes(L.id)) ? "checked" : ""} ${L.items.length ? "" : "disabled"}>
             <i style="background:#${LAYER_COLORS[L.id].toString(16).padStart(6, "0")}"></i>
             <span>${esc(L.name)}</span>
-            <small>${L.items.length ? `${L.items.length} · ${mb(L.kb)}` : "not in dataset"}</small></label>`).join("")}
+            <small data-layerinfo="${L.id}">${L.items.length ? `${L.items.length}` : "not in dataset"}</small></label>`).join("")}
         </div>
         <p class="small muted" id="v3d-cachenote"></p>
         <div class="panel v3d-info" id="v3d-info"><p class="hint">Tap a structure to identify it. Drag to rotate, pinch to zoom, two-finger drag to pan.</p></div>
@@ -141,20 +143,36 @@ export function mount(el, api, focus, opts) {
     }
   }
 
-  let STLLoader, THREE, OrbitControls;
+  let GLTFLoader, MeshoptDecoder, THREE, OrbitControls;
+  const groups = {}; // region-layer key -> Promise of the parsed glTF scene
+  function loadGroup(key) {
+    if (!groups[key]) groups[key] = (async () => {
+      const man = await D.modelManifest();
+      if (!man.files[key]) throw new Error("no model file for " + key);
+      const buf = await getModel(D.glbUrl(key, man), D.GLB_CACHE, abort.signal);
+      const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+      const gltf = await loader.parseAsync(buf, "");
+      gltf.scene.updateMatrixWorld(true);
+      return gltf.scene;
+    })().catch(e => { delete groups[key]; throw e; });
+    return groups[key];
+  }
   async function loadStructure(s) {
-    const bufs = await Promise.all(s.files.map(f => getSTL(D.stlUrl(f), abort.signal)));
+    const root = await loadGroup(D.groupKey(s));
     if (dead) return;
-    const loader = new STLLoader();
+    const node = root.getObjectByName(s.id);
+    if (!node) throw new Error("not in model file");
+    const parts = []; node.traverse(o => { if (o.isMesh) parts.push(o); });
     const mat = paralysed.has(s.id)
       ? new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9, transparent: true, opacity: 0.35, depthWrite: false })
       : new THREE.MeshStandardMaterial({ color: LAYER_COLORS[s.layer], roughness: s.layer === "bone" ? 0.75 : 0.55, metalness: 0.0 });
     state[s.id].material = mat;
-    bufs.forEach(buf => {
-      const geo = loader.parse(buf);
-      geo.computeVertexNormals();
+    parts.forEach(part => {
+      const geo = part.geometry;
+      if (!geo.attributes.normal) geo.computeVertexNormals();
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
+      mesh.applyMatrix4(part.matrixWorld); // quantized positions carry their scale/offset on the node
       mesh.userData.sid = s.id;
       mesh.visible = isVisible(s);
       model.add(mesh);
@@ -296,12 +314,14 @@ export function mount(el, api, focus, opts) {
 
   async function boot() {
     try {
-      const [T, stl, orbit] = await Promise.all([
+      const [T, gl, mo, orbit] = await Promise.all([
         import(`${CDN}/+esm`),
-        import(`${CDN}/examples/jsm/loaders/STLLoader.js/+esm`),
+        import(`${CDN}/examples/jsm/loaders/GLTFLoader.js/+esm`),
+        import(`${CDN}/examples/jsm/libs/meshopt_decoder.module.js/+esm`),
         import(`${CDN}/examples/jsm/controls/OrbitControls.js/+esm`)
       ]);
-      THREE = T; STLLoader = stl.STLLoader; OrbitControls = orbit.OrbitControls;
+      THREE = T; GLTFLoader = gl.GLTFLoader; MeshoptDecoder = mo.MeshoptDecoder; OrbitControls = orbit.OrbitControls;
+      await MeshoptDecoder.ready;
     } catch (e) {
       if (dead) return;
       msg(`<b>Couldn't load the 3D engine.</b><br>Check your connection and try again.<br><button class="btn small" id="v3d-boot-retry" style="margin-top:10px">Retry</button>`);
@@ -346,11 +366,15 @@ export function mount(el, api, focus, opts) {
 
   // tell the user how much is already saved on the device
   function refreshCacheNote() {
-    cachedCount(S.map(s => s.files.map(D.stlUrl)).flat()).then(n => {
-      const note = $("#v3d-cachenote"); if (!note || dead) return;
-      const total = S.reduce((a, s) => a + s.files.length, 0);
-      note.textContent = n ? `${n}/${total} model files saved on this device — they won't download again.` : "Models download once, then load from this device.";
-    });
+    Promise.all([D.modelManifest(), D.modelKB(S)]).then(([man, kb]) => {
+      if (dead) return;
+      layers.forEach(L => { // layer sizes from the manifest
+        const small = el.querySelector(`[data-layerinfo="${L.id}"]`), f = L.items.length && man.files[D.groupKey(L.items[0])];
+        if (small && f) small.textContent = `${L.items.length} · ${mb(f.kb)}`;
+      });
+      const note = $("#v3d-cachenote"); if (!note) return;
+      note.textContent = kb.todo < kb.total ? `${mb(kb.total - kb.todo)} of ${mb(kb.total)} saved on this device — it won't download again.` : `Models (${mb(kb.total)} in all) download once, then load from this device.`;
+    }).catch(() => {});
   }
   refreshCacheNote();
 

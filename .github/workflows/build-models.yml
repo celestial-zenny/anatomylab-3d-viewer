@@ -1,0 +1,57 @@
+name: Build 3D models
+
+# Downloads the BodyParts3D STL files listed in js/data-3d.js, simplifies and compresses them
+# into models/<region>-<layer>.glb (tools/glb/build-glb.mjs) and commits the result.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - js/data-3d.js
+      - tools/glb/**
+      - .github/workflows/build-models.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-models
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cache downloaded STL files
+        uses: actions/cache@v4
+        with:
+          path: tools/glb/.stl-cache
+          key: stl-${{ hashFiles('js/data-3d.js') }}
+          restore-keys: stl-
+      - name: Install
+        working-directory: tools/glb
+        run: npm ci --no-audit --no-fund
+      - name: Build models
+        working-directory: tools/glb
+        run: node build-glb.mjs 2>&1 | grep -v '^prune:' | tee build-log.txt
+      - name: Report
+        run: |
+          echo '### 3D model sizes' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat tools/glb/build-log.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -l models
+      - name: Commit models
+        run: |
+          git config user.name "celestial-zenny"
+          git config user.email "218161642+celestial-zenny@users.noreply.github.com"
+          git add models
+          if git diff --cached --quiet; then echo "No model changes"; exit 0; fi
+          git commit -m "Rebuild compressed 3D models"
+          git pull --rebase origin main
+          git push origin HEAD:main

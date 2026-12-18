@@ -2,7 +2,8 @@
    Meshes: BodyParts3D (Database Center for Life Science), as per-structure binary STL files
    in the Kevin-Mattheus-Moerman/BodyParts3D GitHub repo. All structures are RIGHT side.
    Licence: CC BY-SA 2.1 Japan — keep the attribution in the footer.
-   kb = uncompressed download size of all files for that structure (GitHub raw does not gzip). */
+   kb = size of the raw STL files (input to tools/glb). The app downloads the compressed
+   models/*.glb files instead; their sizes are in models/manifest.json. */
 (function (g) {
 "use strict";
 
@@ -217,6 +218,39 @@ function namedIn(text) {
   })).map(s => s.id);
 }
 
+/* Compressed models built by tools/glb (one .glb per region + layer, mesh names = ids).
+   models/manifest.json lists each file's size and content hash; the hash goes in the URL so
+   a rebuilt file is downloaded again. Network first for the manifest, cached copy offline. */
+const GLB_CACHE = "al3d-glb-v1";
+let manifestP = null;
+function modelManifest() {
+  if (!manifestP) manifestP = (async () => {
+    const url = new URL("models/manifest.json", location.href).href;
+    let cache = null; try { cache = await caches.open(GLB_CACHE); } catch (e) {}
+    try {
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (cache) { try { await cache.put(url, res.clone()); } catch (e) {} }
+      return await res.json();
+    } catch (e) {
+      const hit = cache && await cache.match(url);
+      if (hit) return hit.json();
+      manifestP = null; throw e;
+    }
+  })();
+  return manifestP;
+}
+const groupKey = s => (s.rg || "ul") + "-" + s.layer;
+const glbUrl = (key, man) => new URL(`models/${key}.glb?v=${man.files[key].hash}`, location.href).href;
+/* KB to download for these structures: { total, todo } (todo = not yet saved on the device) */
+async function modelKB(list) {
+  const man = await modelManifest();
+  let keys = new Set(); try { keys = new Set((await (await caches.open(GLB_CACHE)).keys()).map(r => r.url)); } catch (e) {}
+  const groups = [...new Set(list.map(groupKey))].filter(k => man.files[k]);
+  const sum = gs => gs.reduce((a, k) => a + man.files[k].kb, 0);
+  return { total: sum(groups), todo: sum(groups.filter(k => !keys.has(glbUrl(k, man)))) };
+}
+
 g.DATA = g.DATA || {};
-Object.assign(g.DATA, { BP3D_BASE, LAYERS_3D, STRUCTURES_3D, stlUrl, namedIn3D: namedIn });
+Object.assign(g.DATA, { BP3D_BASE, LAYERS_3D, STRUCTURES_3D, stlUrl, namedIn3D: namedIn, GLB_CACHE, modelManifest, groupKey, glbUrl, modelKB });
 })(window);

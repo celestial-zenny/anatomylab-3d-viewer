@@ -1,6 +1,6 @@
 /* AnatomyLab · sw.js — caches the app shell so the site opens offline.
    Bump VERSION whenever any file in SHELL changes. */
-const VERSION = "v8";
+const VERSION = "v9";
 const CACHE = "anatomylab-" + VERSION;
 const SHELL = [
   "./",
@@ -52,6 +52,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes("/models/")) return; // 3D models: viewer3d.js caches them itself
   e.respondWith(
     caches.open(CACHE).then(cache =>
       cache.match(req, { ignoreSearch: true }).then(hit => {
