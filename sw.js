@@ -1,6 +1,6 @@
 /* AnatomyLab · sw.js — caches the app shell so the site opens offline.
    Bump VERSION whenever any file in SHELL changes. */
-const VERSION = "v14";
+const VERSION = "v15";
 const CACHE = "anatomylab-" + VERSION;
 const SHELL = [
   "./",

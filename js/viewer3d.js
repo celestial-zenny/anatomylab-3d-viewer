@@ -268,7 +268,7 @@ export function mount(el, api, focus, opts) {
       if (injured.has(id) && !marks.has(id) && selected !== id) { st.material.emissive.setHex(0xff2a1a); st.material.emissiveIntensity = 0.55; return; }
       if (marks.has(id)) { st.material.emissive.setHex(marks.get(id)); st.material.emissiveIntensity = 0.6; return; }
       const on = selected ? id === selected : (!lesion && focusIds.has(id));
-      st.material.emissive.setHex(on ? 0x2dd4bf : 0x000000);
+      st.material.emissive.setHex(on ? 0xc0412b : 0x000000); // atlas accent (oxblood, brightened for the dark stage)
       st.material.emissiveIntensity = 0.45;
     });
     requestRender();

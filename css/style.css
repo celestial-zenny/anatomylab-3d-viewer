@@ -485,3 +485,9 @@ figure.plate figcaption b{color:var(--text);margin-right:4px}
 .seg{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:18px}
 .seg button{background:none!important;border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 0;margin-bottom:-1px;color:var(--muted);box-shadow:none!important;font-weight:500}
 .seg button.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* light/dark button in the top bar: shows the mode you switch to */
+#theme-top{padding:6px 9px}
+#theme-top .i-sun{display:none}
+:root[data-theme="dark"] #theme-top .i-sun{display:inline}
+:root[data-theme="dark"] #theme-top .i-moon{display:none}
