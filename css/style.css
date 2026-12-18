@@ -499,3 +499,10 @@ figure.plate figcaption b{color:var(--text);margin-right:4px}
 .spot-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line2);border-radius:4px;background:var(--panel);color:var(--ink)}
 .spot-form input:focus{outline:2px solid rgba(var(--accent-rgb),.4);outline-offset:1px}
 #q3-score.spot-low{color:var(--accent);font-weight:600}
+
+/* Get the app */
+.get-app .get-apk{display:flex;justify-content:center;width:100%;max-width:420px;padding:14px;font-size:16px;margin:6px 0 4px;text-decoration:none}
+.get-steps{padding-left:22px;line-height:1.6}
+.get-steps li{margin:6px 0}
+.get-banner{border-left:3px solid var(--accent);padding:8px 12px;background:var(--panel);margin:12px 0 4px}
+.in-app .web-only{display:none}

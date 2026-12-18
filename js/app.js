@@ -138,7 +138,7 @@ const MODULES = [
   { id: "3d", ico: "", name: "3D Atlas" },
   { id: "quiz", ico: "", name: "Quiz" },
   { id: "about", ico: "", name: "About" }
-];
+].concat(window.AL_APP ? [] : [{ id: "app", ico: "", name: "Get the app" }]); // the Android app doesn't need a download page
 let TOPICS = {};
 const buildTopics = () => ({
   spaces: D.SPACES.map(s => s.id),
@@ -296,6 +296,7 @@ function renderHome() {
   <div class="toc">
     <h1>${REGIONS[region].name}</h1>
     <p class="toc-intro">Study notes, diagrams and self-tests for the ${ll ? "lower limb and lumbosacral plexus" : "upper limb and brachial plexus"}. You can change region in the menu.</p>
+    ${!window.AL_APP && platform() !== "other" ? `<p class="get-banner"><a href="#/app" data-nav="app">Get the app</a> to study offline from an icon on your phone.</p>` : ""}
     <h2 class="toc-h">Contents</h2>
     <ol class="toc-list">${rows}</ol>
     <ul class="toc-extra">
@@ -1125,6 +1126,38 @@ function focusFromArg(arg) {
 let unmount3d = null, load3dSeq = 0;
 const loadScript = src => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
 /* ================= ABOUT ================= */
+/* ================= GET THE APP (website only) ================= */
+const APK_URL = "https://github.com/celestial-zenny/anatomylab-3d-viewer/releases/latest/download/AnatomyLab.apk"; // starts the download directly
+const SITE_URL = "https://thistomy.vercel.app/";
+const platform = () => /android/i.test(navigator.userAgent) ? "android" : /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "other";
+function renderGetApp() {
+  setCrumb("Get the app");
+  const pf = platform();
+  const android = `<h2 class="toc-h">Android phones</h2>
+    <a class="btn accent get-apk" href="${APK_URL}" download>Download the app for Android</a>
+    <p class="small muted">About 5 MB. Free, no account, no adverts.</p>
+    <ol class="get-steps">
+      <li>Tap the button above. Your phone may warn that the file "might be harmful": tap <b>Download anyway</b>. Phones show this for any app that isn't from the Play Store.</li>
+      <li>When it finishes, tap <b>Open</b> in the notification (or find <b>AnatomyLab.apk</b> in your Downloads).</li>
+      <li>If your phone says it can't install apps from this source, tap <b>Settings</b>, switch on <b>Allow from this source</b>, then go back.</li>
+      <li>Tap <b>Install</b>, then <b>Open</b>. AnatomyLab now has its own icon and works with no internet.</li>
+    </ol>
+    <p class="small muted">To update later, come back here and download again. Your progress is kept.</p>`;
+  const ios = `<h2 class="toc-h">iPhone and iPad</h2>
+    <p>There's no App Store version, but you can add the website to your home screen and it works like an app, even offline.</p>
+    <ol class="get-steps">
+      <li>Open <b>${esc(SITE_URL.replace(/^https:\/\/|\/$/g, ""))}</b> in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open AnatomyLab from the new icon. Visit each module once while online so it's saved for offline use.</li>
+    </ol>`;
+  const other = `<p>On a computer you can keep using this website. To put AnatomyLab on your phone, open <b>${esc(SITE_URL.replace(/^https:\/\/|\/$/g, ""))}</b> on the phone and come back to this page.</p>`;
+  view.innerHTML = `<div class="toc about get-app">
+    <h1>Get the app</h1>
+    <p class="toc-intro">Put AnatomyLab on your phone so it opens from an icon and works without internet.</p>
+    ${pf === "ios" ? ios + android : pf === "android" ? android + ios : other + android + ios}
+  </div>`;
+}
 function renderAbout() {
   setCrumb("About");
   const app = !!window.AL_APP;
@@ -1189,6 +1222,7 @@ function route() {
     case "quiz": renderQuiz(arg); break;
     case "3d": render3d(arg); break;
     case "about": renderAbout(); break;
+    case "app": if (window.AL_APP) renderHome(); else renderGetApp(); break;
     default: renderHome();
   }
 }

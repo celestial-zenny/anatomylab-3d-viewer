@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AnatomyLab</title>
 <meta name="theme-color" content="#f6f1e7">
-<script>try { if (localStorage.getItem("anatomylab_theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<script>try { if (window.AL_APP) document.documentElement.classList.add("in-app"); } catch (e) {}
+try { if (localStorage.getItem("anatomylab_theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 <link rel="preload" href="fonts/source-serif-4-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -43,7 +44,7 @@
     <main id="view"></main>
     <footer id="foot">
       <span>AnatomyLab is a study aid. The diagrams are schematic, so check them against your atlas and course notes. Educational use only, not clinical decision support.</span>
-      <span class="attrib">3D models: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">CC BY 4.0</a>. The models were simplified and compressed for this app. <a href="#/about">About this app</a></span>
+      <span class="attrib">3D models: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">CC BY 4.0</a>. The models were simplified and compressed for this app. <a href="#/about">About this app</a><span class="web-only"> · <a href="#/app">Get the app</a></span></span>
     </footer>
   </div>
 </div>
