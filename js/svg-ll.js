@@ -17,17 +17,17 @@ S.llPlexus = function () {
 
   let out = `<svg viewBox="0 0 940 560" xmlns="http://www.w3.org/2000/svg" id="plexus-svg">
   <style>
-    .edge{fill:none;stroke:#caa53d;stroke-width:6;stroke-linecap:round;opacity:.9}
+    .edge{fill:none;stroke:var(--nerve);stroke-width:6;stroke-linecap:round;opacity:.9}
     .edge-hit{fill:none;stroke:transparent;stroke-width:30;stroke-linecap:round}
-    .pnode{fill:#14203a;stroke:#e3b341;stroke-width:1.6}
-    .ptxt{fill:#fbbf24;font-size:13px;font-weight:700}
-    .psub{fill:#93a5c4;font-size:8.5px}
-    .pdiv.ant{fill:#e8c15a}.pdiv.post{fill:#9a7b24}
-    .colhead{fill:#5f7396;font-size:11px;font-weight:700;letter-spacing:2px}
-    .grp{fill:none;stroke:#2a3a5c;stroke-width:1.5;stroke-dasharray:5 4}
-    .seg.lesion-site .edge{stroke:#f87171}
-    .seg.lesion-site .pnode{stroke:#f87171;stroke-width:2.5}
-    .seg.affected .edge{stroke:#f0908a}
+    .pnode{fill:var(--sv-fill);stroke:var(--nerve);stroke-width:1.6}
+    .ptxt{fill:var(--nerve);font-size:13px;font-weight:700}
+    .psub{fill:var(--muted);font-size:8.5px}
+    .pdiv.ant{fill:var(--nerve)}.pdiv.post{fill:var(--nerve-d)}
+    .colhead{fill:var(--faint);font-size:11px;font-weight:700;letter-spacing:2px}
+    .grp{fill:none;stroke:var(--sv-fill2);stroke-width:1.5;stroke-dasharray:5 4}
+    .seg.lesion-site .edge{stroke:var(--artery)}
+    .seg.lesion-site .pnode{stroke:var(--artery);stroke-width:2.5}
+    .seg.affected .edge{stroke:var(--artery)}
   </style>
   <text x="70" y="30" text-anchor="middle" class="colhead">ROOTS</text>
   <text x="300" y="30" text-anchor="middle" class="colhead">DIVISIONS</text>
@@ -121,11 +121,11 @@ S.llSensory = function () {
     F("n-sural", r(512, 300, 30, 240), "", 0, 0);
   return `<svg viewBox="0 0 560 590" xmlns="http://www.w3.org/2000/svg" id="ll-sensory-svg">
   <style>
-    .sil{fill:#1a2740;stroke:#3a4f78;stroke-width:2}
-    .zone{fill:rgba(255,255,255,.025);stroke:rgba(255,255,255,.09);stroke-width:1;stroke-dasharray:3 3;transition:fill .3s}
-    .zone-lbl{fill:#ffd9d9;font-size:9.5px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+    .sil{fill:var(--sv-fill);stroke:var(--sv-line);stroke-width:2}
+    .zone{fill:var(--sv-tint2);stroke:var(--sv-tint);stroke-width:1;stroke-dasharray:3 3;transition:fill .3s}
+    .zone-lbl{fill:var(--red);font-size:9.5px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
     .zone-lbl.show{opacity:1}
-    .orient{fill:#5f7396;font-size:10px;letter-spacing:1px}
+    .orient{fill:var(--faint);font-size:10px;letter-spacing:1px}
   </style>
   <defs><clipPath id="clipLegA"><path d="${ant}"/></clipPath><clipPath id="clipLegP"><path d="${post}"/></clipPath><clipPath id="clipSole"><path d="${sole}"/></clipPath></defs>
   <text x="110" y="14" text-anchor="middle" class="orient">ANTERIOR</text>
@@ -145,18 +145,18 @@ S.llSensory = function () {
 const st = (id, inner, part) => `<g class="struct hit" data-struct="${id}"${part ? ` data-part="${part}"` : ""}>${inner}</g>`;
 const lbl = (x, y, t, cls = "lbl-s", anchor = "start") => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${t}</text>`;
 const sceneStyle = `<style>
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.5;opacity:.9}
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:1.5}
-    .lig{fill:none;stroke:#cbd5e1;stroke-width:5;stroke-linecap:round}
-    .art{fill:none;stroke:#f87171;stroke-width:8;stroke-linecap:round}
-    .art-s{fill:none;stroke:#f87171;stroke-width:4;stroke-linecap:round}
-    .vein{fill:none;stroke:#60a5fa;stroke-width:9;stroke-linecap:round;opacity:.9}
-    .vein-s{fill:none;stroke:#60a5fa;stroke-width:4;stroke-linecap:round;opacity:.9}
-    .nerve{fill:none;stroke:#fbbf24;stroke-width:6;stroke-linecap:round}
-    .nerve-s{fill:none;stroke:#fbbf24;stroke-width:3.5;stroke-linecap:round}
-    .tend{fill:none;stroke:#f0b8a8;stroke-width:6;stroke-linecap:round}
-    .space{fill:rgba(45,212,191,.1);stroke:#2dd4bf;stroke-width:1.5;stroke-dasharray:6 4}
-    .node{fill:#a3e635;stroke:#6f9c22;stroke-width:1.2}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.5;opacity:.9}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:1.5}
+    .lig{fill:none;stroke:var(--text2);stroke-width:5;stroke-linecap:round}
+    .art{fill:none;stroke:var(--artery);stroke-width:8;stroke-linecap:round}
+    .art-s{fill:none;stroke:var(--artery);stroke-width:4;stroke-linecap:round}
+    .vein{fill:none;stroke:var(--vein);stroke-width:9;stroke-linecap:round;opacity:.9}
+    .vein-s{fill:none;stroke:var(--vein);stroke-width:4;stroke-linecap:round;opacity:.9}
+    .nerve{fill:none;stroke:var(--nerve);stroke-width:6;stroke-linecap:round}
+    .nerve-s{fill:none;stroke:var(--nerve);stroke-width:3.5;stroke-linecap:round}
+    .tend{fill:none;stroke:var(--muscle);stroke-width:6;stroke-linecap:round}
+    .space{fill:rgba(var(--accent-rgb),.1);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
+    .node{fill:var(--lymph);stroke:var(--lymph-d);stroke-width:1.2}
   </style>`;
 const scene = (id, vb, inner) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" id="${id}">${sceneStyle}${inner}</svg>`;
 
@@ -169,8 +169,8 @@ S.femoralTriangleScene = () => scene("ft-svg", "0 0 660 540",
   st("femoral-n", `<path class="nerve" d="M250,60 L254,190 M254,150 L232,220 M254,150 L276,226 M254,150 L254,236"/>${lbl(180, 50, "Femoral n. (outside sheath)")}`, "nerve") +
   st("femoral-a", `<path class="art" d="M300,60 C304,170 318,280 352,420"/><path class="art-s" d="M306,200 C290,250 282,300 280,350"/>${lbl(316, 50, "Femoral a.")}${lbl(214, 360, "profunda femoris")}`, "artery") +
   st("femoral-v", `<path class="vein" d="M338,60 C340,170 350,280 370,420"/><path class="vein-s" d="M346,170 C380,176 410,190 440,240"/>${lbl(360, 70, "Femoral v.")}${lbl(420, 260, "great saphenous v.")}`, "vein") +
-  st("femoral-canal", `<path d="M366,62 L396,62 L392,130 L370,130 Z" fill="rgba(163,230,53,.18)" stroke="#a3e635" stroke-width="1.5"/><circle cx="381" cy="96" r="6" class="node"/>${lbl(402, 100, "Femoral canal + Cloquet node")}`, "canal") +
-  `<path d="M286,58 L404,58 L400,140 L290,140 Z" fill="none" stroke="#8fa3c0" stroke-width="1.5" stroke-dasharray="4 3"/>${lbl(404, 150, "femoral sheath", "lbl-xs")}` +
+  st("femoral-canal", `<path d="M366,62 L396,62 L392,130 L370,130 Z" fill="rgba(127,154,74,.18)" stroke="var(--lymph)" stroke-width="1.5"/><circle cx="381" cy="96" r="6" class="node"/>${lbl(402, 100, "Femoral canal + Cloquet node")}`, "canal") +
+  `<path d="M286,58 L404,58 L400,140 L290,140 Z" fill="none" stroke="var(--fascia)" stroke-width="1.5" stroke-dasharray="4 3"/>${lbl(404, 150, "femoral sheath", "lbl-xs")}` +
   lbl(330, 520, "Lateral → medial: Nerve · Artery · Vein · Empty space · Lymphatics (NAVEL)", "lbl-s", "middle"));
 
 S.adductorCanalScene = () => scene("ac-svg", "0 0 660 540",
@@ -182,7 +182,7 @@ S.adductorCanalScene = () => scene("ac-svg", "0 0 660 540",
   st("saphenous-n", `<path class="nerve-s" d="M282,30 C284,180 290,300 280,420 C276,450 266,480 250,510"/>${lbl(150, 500, "Saphenous n. (leaves canal, no hiatus)")}`, "nerve") +
   st("n-vm", `<path class="nerve-s" d="M270,40 C260,100 246,140 232,180"/>${lbl(130, 150, "N. to vastus medialis")}`, "nerve") +
   st("sartorius", `<path class="musc" d="M226,48 L426,40 L424,80 L230,92 Z" opacity=".35"/>${lbl(436, 74, "Sartorius roof (reflected)", "lbl-xs")}`, "roof") +
-  st("hiatus", `<ellipse cx="346" cy="470" rx="34" ry="12" fill="none" stroke="#2dd4bf" stroke-width="2.5"/>${lbl(390, 494, "Adductor hiatus → popliteal fossa")}`, "exit") +
+  st("hiatus", `<ellipse cx="346" cy="470" rx="34" ry="12" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${lbl(390, 494, "Adductor hiatus → popliteal fossa")}`, "exit") +
   lbl(330, 530, "Apex of femoral triangle → adductor hiatus · roof = sartorius (+ vasto-adductor membrane)", "lbl-s", "middle"));
 
 S.gluteal = (focus) => scene("gl-svg", "0 0 660 540",
@@ -204,7 +204,7 @@ S.lsfScene = () => S.gluteal("lsf");
 S.tarsalTunnelScene = () => scene("tt-svg", "0 0 660 540",
   st("tibia", `<path class="bone" d="M230,20 L330,20 L336,250 C340,280 320,300 290,300 C260,300 236,280 232,250 Z"/>${lbl(250, 60, "Tibia")}${lbl(214, 290, "Medial malleolus", "lbl-xs", "end")}`, "bone") +
   st("calcaneus", `<path class="bone" d="M300,400 C380,380 470,390 520,420 C540,450 520,490 470,500 L320,500 C290,480 284,430 300,400 Z"/>${lbl(480, 520, "Calcaneus")}`, "bone") +
-  st("retinaculum", `<path d="M300,270 C380,290 450,330 510,400" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" opacity=".7"/>${lbl(430, 300, "Flexor retinaculum (roof)")}`, "roof") +
+  st("retinaculum", `<path d="M300,270 C380,290 450,330 510,400" fill="none" stroke="var(--text2)" stroke-width="7" stroke-linecap="round" opacity=".7"/>${lbl(430, 300, "Flexor retinaculum (roof)")}`, "roof") +
   st("tp", `<path class="tend" d="M330,200 C350,280 360,350 370,440"/>${lbl(160, 380, "Tom — tibialis posterior")}`, "tendon") +
   st("fdl", `<path class="tend" d="M350,190 C372,270 384,350 396,440"/>${lbl(160, 400, "Dick — FDL")}`, "tendon") +
   st("pt-a", `<path class="art" d="M376,180 C396,260 410,340 424,440"/>${lbl(160, 420, "And — posterior tibial A.")}`, "artery") +
@@ -216,17 +216,17 @@ S.tarsalTunnelScene = () => scene("tt-svg", "0 0 660 540",
 
 /* ---------- Flow networks (same vessel classes as svg-vasc.js) ---------- */
 const E = (id, d, w) => `<g class="vessel-g" data-edge="${id}"><path d="${d}" class="vessel flow" stroke-width="${w || 6}"/><path d="${d}" class="vessel-hit"/></g>`;
-const X = (id, x, y) => `<g class="xmark" data-xfor="${id}" style="display:none"><path d="M${x - 9},${y - 9} L${x + 9},${y + 9} M${x + 9},${y - 9} L${x - 9},${y + 9}" stroke="#f87171" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="3 3"/></g>`;
-const N = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 5}" fill="#f87171" stroke="#0d1526" stroke-width="2"/>`;
+const X = (id, x, y) => `<g class="xmark" data-xfor="${id}" style="display:none"><path d="M${x - 9},${y - 9} L${x + 9},${y + 9} M${x + 9},${y - 9} L${x - 9},${y + 9}" stroke="var(--artery)" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="var(--artery)" stroke-width="2" stroke-dasharray="3 3"/></g>`;
+const N = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 5}" fill="var(--artery)" stroke="var(--sv-fill)" stroke-width="2"/>`;
 const L = (x, y, t, a) => `<text x="${x}" y="${y}" class="vlbl" text-anchor="${a || "start"}">${t}</text>`;
 const base = (vb, inner) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" class="net-svg">
 <style>
-.vessel{fill:none;stroke:#f87171;stroke-linecap:round;stroke-linejoin:round}
+.vessel{fill:none;stroke:var(--artery);stroke-linecap:round;stroke-linejoin:round}
 .vessel-hit{fill:none;stroke:transparent;stroke-width:18}
-.vlbl{fill:#93a5c4;font-size:11px}
-.ghostb{fill:#e8e3d5;opacity:.14}
-.net-svg .occluded{stroke:#4b5b78!important;stroke-dasharray:3 5!important;animation:none!important;opacity:.85}
-.net-svg .collat{stroke:#4ade80!important;filter:drop-shadow(0 0 4px rgba(74,222,128,.7))}
+.vlbl{fill:var(--muted);font-size:11px}
+.ghostb{fill:var(--bone);opacity:.14}
+.net-svg .occluded{stroke:var(--sv-line)!important;stroke-dasharray:3 5!important;animation:none!important;opacity:.85}
+.net-svg .collat{stroke:var(--green)!important;filter:drop-shadow(0 0 4px var(--green))}
 </style>${inner}</svg>`;
 
 S.netCruciate = () => base("0 0 680 540", `
@@ -277,12 +277,12 @@ S.netPlantar = () => base("0 0 680 540", `
 
 /* ---------- Lower-limb deformities (extend S.deformity) ---------- */
 const wrap = (inner) => `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" class="deform-svg">
-  <style>.ln{fill:none;stroke:#c9d5ec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-  .ln2{fill:none;stroke:#7d90b2;stroke-width:2;stroke-linecap:round}
-  .dash{fill:none;stroke:#5f7396;stroke-width:2;stroke-dasharray:5 4}
-  .acc{fill:none;stroke:#f87171;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-  .acc2{fill:none;stroke:#f87171;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-  .dlbl{fill:#93a5c4;font-size:9.5px}.dlblr{fill:#f87171;font-size:9.5px;font-weight:700}</style>${inner}</svg>`;
+  <style>.ln{fill:none;stroke:var(--text2);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .ln2{fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round}
+  .dash{fill:none;stroke:var(--faint);stroke-width:2;stroke-dasharray:5 4}
+  .acc{fill:none;stroke:var(--artery);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+  .acc2{fill:none;stroke:var(--artery);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .dlbl{fill:var(--muted);font-size:9.5px}.dlblr{fill:var(--artery);font-size:9.5px;font-weight:700}</style>${inner}</svg>`;
 const LL_DEF = {
   "trendelenburg": wrap(`
     <path d="M76,60 L196,60" class="dash"/>
@@ -294,7 +294,7 @@ const LL_DEF = {
     <text x="16" y="206" class="dlbl">Sup. gluteal n. · gluteus medius/minimus out · stand on WEAK leg</text>`),
   "knee-buckle": wrap(`
     <path d="M140,20 L150,110" class="ln"/><path d="M150,110 L128,196" class="acc"/>
-    <circle cx="150" cy="110" r="5" fill="#f87171"/>
+    <circle cx="150" cy="110" r="5" fill="var(--artery)"/>
     <path d="M150,110 L156,196" class="dash"/>
     <text x="170" y="104" class="dlblr">knee gives way</text><text x="170" y="116" class="dlbl">(quadriceps out)</text>
     <text x="170" y="140" class="dlbl">patient pushes thigh</text><text x="170" y="152" class="dlbl">back with the hand</text>
@@ -329,7 +329,7 @@ const LL_DEF = {
     <text x="16" y="206" class="dlbl">Superficial fibular n. · evertors out · numb dorsum</text>`),
   "sole-numb": wrap(`
     <path d="M110,190 C90,140 92,80 120,40 C140,14 190,14 200,40 C214,90 210,150 196,190 Z" class="ln2"/>
-    <path d="M114,180 C100,140 100,90 120,56 L190,56 C200,100 198,150 188,180 Z" fill="#f87171" opacity=".3"/>
+    <path d="M114,180 C100,140 100,90 120,56 L190,56 C200,100 198,150 188,180 Z" fill="var(--artery)" opacity=".3"/>
     <path d="M128,40 l0,-14 M150,34 l0,-14 M170,34 l0,-12" class="acc2"/>
     <text x="216" y="60" class="dlblr">toes clawed</text><text x="216" y="72" class="dlbl">(intrinsics weak)</text>
     <text x="216" y="120" class="dlblr">burning sole</text><text x="216" y="132" class="dlbl">heel often spared</text>

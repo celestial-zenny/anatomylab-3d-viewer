@@ -65,7 +65,7 @@ export function mount(el, api, focus, opts) {
         <div class="v3d-msg" id="v3d-msg">Loading 3D engine…</div>
         <div class="v3d-label hidden" id="v3d-label"></div>
         <div class="v3d-hud">
-          <button class="btn small" id="v3d-reset" title="Fit the model back into view">⟲ Reset view</button>
+          <button class="btn small" id="v3d-reset" title="Fit the model back into view">Reset view</button>
         </div>
         <div class="v3d-progress hidden" id="v3d-progress">
           <div class="v3d-ptext"><span id="v3d-ptxt"></span><button class="btn small danger hidden" id="v3d-retry">Retry failed</button></div>
@@ -89,7 +89,7 @@ export function mount(el, api, focus, opts) {
   const msg = (html) => { const m = $("#v3d-msg"); m.innerHTML = html; m.classList.toggle("hidden", !html); };
 
   if (!hasWebGL()) {
-    msg(`<b>3D isn't available on this device.</b><br>Your browser or graphics driver doesn't support WebGL, which the 3D atlas needs. Everything else in AnatomyLab works normally — try the <a href="#/dissect">2D dissection</a> instead.`);
+    msg(`<b>3D isn't available on this device.</b><br>Your browser or graphics driver doesn't support WebGL, which the 3D atlas needs. Everything else in AnatomyLab works normally. Try the <a href="#/dissect">2D dissection</a> instead.`);
     $("#v3d-reset").disabled = true;
     el.querySelectorAll("[data-layer]").forEach(c => c.disabled = true);
     const none = () => {}; none.ctl = null; none.noWebGL = true; return none;
@@ -249,7 +249,7 @@ export function mount(el, api, focus, opts) {
     requestRender();
   }
   const nameOf = id => (S.find(x => x.id === id) || { name: id }).name;
-  const studyBtn = (mod, topic, label) => `<button class="btn accent" data-study="${mod}|${topic}" style="width:100%;justify-content:center;margin-top:10px">📖 Study this: ${esc(label || moduleName(mod))} →</button>`;
+  const studyBtn = (mod, topic, label) => `<button class="btn accent" data-study="${mod}|${topic}" style="width:100%;justify-content:center;margin-top:10px">Study this: ${esc(label || moduleName(mod))}</button>`;
   const chipList = ids => `<div class="v3d-chips">${[...ids].map(id => `<button class="chip" data-pick="${id}">${esc(nameOf(id))}</button>`).join("")}</div>`;
   function focusPanel() {
     if (!focus) return `<p class="hint">Tap a structure to identify it. Drag to rotate, pinch to zoom, two-finger drag to pan.</p>`;
@@ -273,7 +273,7 @@ export function mount(el, api, focus, opts) {
     const info = $("#v3d-info"), label = $("#v3d-label");
     label.classList.toggle("hidden", !id && !focus);
     if (!id) {
-      if (focus) label.innerHTML = lesion ? `<span class="v3d-red">⚠ ${esc(lesion.name)}</span> · paralysed muscles greyed` : `${esc(focus.title)} · ${focusIds.size} highlighted`;
+      if (focus) label.innerHTML = lesion ? `<span class="v3d-red">${esc(lesion.name)}</span> · paralysed muscles greyed` : `${esc(focus.title)} · ${focusIds.size} highlighted`;
       info.innerHTML = focusPanel(); bindPanel(); paint(); return;
     }
     const s = S.find(x => x.id === id), L = D.LAYERS_3D.find(l => l.id === s.layer);
@@ -305,7 +305,7 @@ export function mount(el, api, focus, opts) {
     if (on) { // data saver: confirm big downloads first
       const kb = await uncachedKB(byLayer(id), D);
       if (dead) return;
-      if (kb > BIG_KB && !confirm(`Turning on ${D.LAYERS_3D.find(l => l.id === id).name} downloads about ${mb(kb)} (only once — it's saved on this device afterwards). Continue?`)) {
+      if (kb > BIG_KB && !confirm(`Turning on ${D.LAYERS_3D.find(l => l.id === id).name} downloads about ${mb(kb)}. It downloads once and is then saved on this device. Continue?`)) {
         const c = el.querySelector(`[data-layer="${id}"]`); if (c) c.checked = false; syncToggles(); return;
       }
     }
@@ -336,12 +336,12 @@ export function mount(el, api, focus, opts) {
     if (dead) return;
     const stage = $("#v3d-stage");
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
     } catch (e) {
       msg(`<b>3D isn't available on this device.</b><br>WebGL could not start. Try the <a href="#/dissect">2D dissection</a> instead.`); return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x0d1526, 1);
+    renderer.setClearColor(0x000000, 0); // transparent: the stage background (CSS) shows through
     stage.prepend(renderer.domElement);
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
@@ -378,7 +378,7 @@ export function mount(el, api, focus, opts) {
         if (small && f) small.textContent = `${L.items.length} · ${mb(f.kb)}`;
       });
       const note = $("#v3d-cachenote"); if (!note) return;
-      note.textContent = kb.todo < kb.total ? `${mb(kb.total - kb.todo)} of ${mb(kb.total)} saved on this device — it won't download again.` : `Models (${mb(kb.total)} in all) download once, then load from this device.`;
+      note.textContent = kb.todo < kb.total ? `${mb(kb.total - kb.todo)} of ${mb(kb.total)} saved on this device, so it won't download again.` : `Models (${mb(kb.total)} in all) download once, then load from this device.`;
     }).catch(() => {});
   }
   refreshCacheNote();

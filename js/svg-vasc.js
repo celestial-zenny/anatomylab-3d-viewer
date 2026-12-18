@@ -3,19 +3,19 @@
 "use strict";
 const S = {};
 const E = (id, d, w) => `<g class="vessel-g" data-edge="${id}"><path d="${d}" class="vessel flow" stroke-width="${w || 6}"/><path d="${d}" class="vessel-hit"/></g>`;
-const X = (id, x, y) => `<g class="xmark" data-xfor="${id}" style="display:none"><path d="M${x - 9},${y - 9} L${x + 9},${y + 9} M${x + 9},${y - 9} L${x - 9},${y + 9}" stroke="#f87171" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="3 3"/></g>`;
-const N = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 5}" fill="#f87171" stroke="#0d1526" stroke-width="2"/>`;
+const X = (id, x, y) => `<g class="xmark" data-xfor="${id}" style="display:none"><path d="M${x - 9},${y - 9} L${x + 9},${y + 9} M${x + 9},${y - 9} L${x - 9},${y + 9}" stroke="var(--artery)" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="var(--artery)" stroke-width="2" stroke-dasharray="3 3"/></g>`;
+const N = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 5}" fill="var(--artery)" stroke="var(--sv-fill)" stroke-width="2"/>`;
 const L = (x, y, t, a) => `<text x="${x}" y="${y}" class="vlbl" text-anchor="${a || "start"}">${t}</text>`;
 const base = (vb, inner) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" class="net-svg">
 <style>
-.vessel{fill:none;stroke:#f87171;stroke-linecap:round;stroke-linejoin:round}
+.vessel{fill:none;stroke:var(--artery);stroke-linecap:round;stroke-linejoin:round}
 .vessel-hit{fill:none;stroke:transparent;stroke-width:18}
-.vlbl{fill:#93a5c4;font-size:11px}
-.vlbl-b{fill:#c9d5ec;font-size:12px;font-weight:700}
-.ghostb{fill:#e8e3d5;opacity:.14}
-.ghostm{fill:#e0705f;opacity:.14}
-.net-svg .occluded{stroke:#4b5b78!important;stroke-dasharray:3 5!important;animation:none!important;opacity:.85}
-.net-svg .collat{stroke:#4ade80!important;filter:drop-shadow(0 0 4px rgba(74,222,128,.7))}
+.vlbl{fill:var(--muted);font-size:11px}
+.vlbl-b{fill:var(--text2);font-size:12px;font-weight:700}
+.ghostb{fill:var(--bone);opacity:.14}
+.ghostm{fill:var(--muscle);opacity:.14}
+.net-svg .occluded{stroke:var(--sv-line)!important;stroke-dasharray:3 5!important;animation:none!important;opacity:.85}
+.net-svg .collat{stroke:var(--green)!important;filter:drop-shadow(0 0 4px var(--green))}
 </style>${inner}</svg>`;
 
 /* ---------- Scapular anastomosis ---------- */
@@ -126,7 +126,7 @@ S.netWrist = () => base("0 0 680 520", `
 
 /* ---------- Circle of Willis ---------- */
 S.netWillis = () => base("0 0 680 560", `
-  <ellipse cx="340" cy="240" rx="255" ry="185" fill="#1a2740" opacity=".5"/>
+  <ellipse cx="340" cy="240" rx="255" ry="185" fill="var(--sv-fill)" opacity=".5"/>
   ${L(340, 90, "Cerebral hemispheres (base view)", "middle")}
   ${E("basilar", "M340,530 L340,430", 8)}
   ${E("vert-l", "M300,545 L340,500", 5)}${E("vert-r", "M380,545 L340,500", 5)}
@@ -147,7 +147,7 @@ S.netWillis = () => base("0 0 680 560", `
   ${E("pcomm-r", "M430,380 C425,390 420,395 415,400", 4)}
   ${N(340, 430, 6)}${N(250, 350, 6)}${N(430, 350, 6)}${N(315, 255)}${N(365, 255)}${N(265, 400)}${N(415, 400)}
   ${X("rica", 434, 445)}${X("basilar", 340, 480)}${X("mca-r", 490, 300)}
-  <path d="M330,285 L350,305 M350,285 L330,305" stroke="#93a5c4" stroke-width="2.5"/>
+  <path d="M330,285 L350,305 M350,285 L330,305" stroke="var(--muted)" stroke-width="2.5"/>
   ${L(356, 300, "Optic chiasm")}
   ${L(350, 545, "Basilar a.")}${L(250, 520, "L. ICA")}${L(452, 520, "R. ICA")}
   ${L(120, 240, "L. MCA")}${L(548, 240, "R. MCA")}
@@ -161,15 +161,15 @@ S.networks = { scapular: S.netScapular, elbow: S.netElbow, knee: S.netKnee, wris
 /* ---------- Skull & meninges (coronal) ---------- */
 S.skull = () => `<svg viewBox="0 0 680 520" xmlns="http://www.w3.org/2000/svg" id="skull-svg">
 <style>
-  .bone{fill:#e8e3d5;opacity:.9}
-  .dura{fill:none;stroke:#f472b6;stroke-width:4}
-  .arach{fill:none;stroke:#a78bfa;stroke-width:1.5;opacity:.8}
-  .brain{fill:#2a3a5c;stroke:#f9a8d4;stroke-width:1.5}
-  .sulcus{fill:none;stroke:#1a2740;stroke-width:3;opacity:.8}
+  .bone{fill:var(--bone);opacity:.9}
+  .dura{fill:none;stroke:var(--pink);stroke-width:4}
+  .arach{fill:none;stroke:var(--violet);stroke-width:1.5;opacity:.8}
+  .brain{fill:var(--sv-fill2);stroke:var(--pink);stroke-width:1.5}
+  .sulcus{fill:none;stroke:var(--sv-fill);stroke-width:3;opacity:.8}
   .bleed{transition:opacity .4s}
-  .slbl{fill:#93a5c4;font-size:11px}
+  .slbl{fill:var(--muted);font-size:11px}
 </style>
-<path d="M96,190 C136,82 258,40 340,40 C422,40 544,82 584,190 L570,196 C532,96 424,56 340,56 C256,56 148,96 110,196 Z" fill="#d9b38c" opacity=".5"/>
+<path d="M96,190 C136,82 258,40 340,40 C422,40 544,82 584,190 L570,196 C532,96 424,56 340,56 C256,56 148,96 110,196 Z" fill="var(--skin)" opacity=".5"/>
 <path class="bone" d="M100,192 C140,86 260,46 340,46 C420,46 540,86 580,192 L566,198 C530,100 420,62 340,62 C260,62 150,100 114,198 Z"/>
 <path class="dura" d="M114,198 C150,100 260,62 340,62 C420,62 530,100 566,198"/>
 <path class="arach" d="M120,204 C156,108 262,70 340,70 C418,70 524,108 560,204"/>
@@ -177,38 +177,38 @@ S.skull = () => `<svg viewBox="0 0 680 520" xmlns="http://www.w3.org/2000/svg" i
 <path class="brain" d="M552,210 C520,120 418,80 348,80 L348,410 C440,410 520,350 552,290 Z"/>
 <path class="sulcus" d="M180,160 C200,150 220,155 235,170 M250,110 C270,105 290,110 305,125 M160,250 C185,240 210,245 228,260 M420,125 C440,110 465,108 485,118 M470,170 C490,155 515,152 535,165 M450,260 C475,245 500,242 520,252"/>
 <path class="dura" d="M340,62 L340,300"/>
-<path d="M332,52 L348,52 L340,66 Z" fill="#60a5fa"/>
-<g class="hit" data-bleed-src="subdural"><path d="M430,108 C400,88 370,70 345,60" fill="none" stroke="#60a5fa" stroke-width="3.5"/><circle cx="430" cy="108" r="10" fill="transparent"/></g>
-<g class="hit" data-bleed-src="epidural"><path d="M520,130 C535,150 545,170 550,190" fill="none" stroke="#f87171" stroke-width="3.5"/><circle cx="535" cy="160" r="12" fill="transparent"/></g>
-<g id="bleed-epidural" class="bleed" style="opacity:0"><path d="M470,112 C516,118 550,152 558,196 C516,190 480,158 470,112 Z" fill="#f87171" opacity=".8"/><text x="560" y="130" class="slbl" fill="#f87171">LENS (biconvex)</text></g>
-<g id="bleed-subdural" class="bleed" style="opacity:0"><path d="M400,78 C480,92 542,148 562,222 C548,228 534,228 524,222 C504,158 452,108 400,94 Z" fill="#60a5fa" opacity=".7"/><text x="566" y="250" class="slbl" fill="#60a5fa">CRESCENT</text></g>
+<path d="M332,52 L348,52 L340,66 Z" fill="var(--vein)"/>
+<g class="hit" data-bleed-src="subdural"><path d="M430,108 C400,88 370,70 345,60" fill="none" stroke="var(--vein)" stroke-width="3.5"/><circle cx="430" cy="108" r="10" fill="transparent"/></g>
+<g class="hit" data-bleed-src="epidural"><path d="M520,130 C535,150 545,170 550,190" fill="none" stroke="var(--artery)" stroke-width="3.5"/><circle cx="535" cy="160" r="12" fill="transparent"/></g>
+<g id="bleed-epidural" class="bleed" style="opacity:0"><path d="M470,112 C516,118 550,152 558,196 C516,190 480,158 470,112 Z" fill="var(--artery)" opacity=".8"/><text x="560" y="130" class="slbl" fill="var(--artery)">LENS (biconvex)</text></g>
+<g id="bleed-subdural" class="bleed" style="opacity:0"><path d="M400,78 C480,92 542,148 562,222 C548,228 534,228 524,222 C504,158 452,108 400,94 Z" fill="var(--vein)" opacity=".7"/><text x="566" y="250" class="slbl" fill="var(--vein)">CRESCENT</text></g>
 <g id="bleed-sah" class="bleed" style="opacity:0">
-<path d="M180,160 C200,150 220,155 235,170 M250,110 C270,105 290,110 305,125 M420,125 C440,110 465,108 485,118 M470,170 C490,155 515,152 535,165" stroke="#f87171" stroke-width="6" fill="none" opacity=".7"/>
-<path d="M300,400 C320,412 360,412 380,400 M280,420 C320,436 360,436 400,420" stroke="#f87171" stroke-width="6" fill="none" opacity=".7"/>
-<text x="340" y="460" text-anchor="middle" class="slbl" fill="#f87171">blood in sulci + basal cisterns</text></g>
-<text x="60" y="120" class="slbl">Scalp</text><path d="M92,116 L104,110" stroke="#42567e" stroke-width="1"/>
-<text x="40" y="160" class="slbl">Skull</text><path d="M70,156 L108,150" stroke="#42567e" stroke-width="1"/>
-<text x="40" y="200" class="slbl">Dura</text><path d="M68,196 L116,196" stroke="#42567e" stroke-width="1"/>
-<text x="40" y="230" class="slbl">Arachnoid</text><path d="M96,226 L122,210" stroke="#42567e" stroke-width="1"/>
-<text x="40" y="260" class="slbl">Pia / brain</text><path d="M96,256 L130,250" stroke="#42567e" stroke-width="1"/>
+<path d="M180,160 C200,150 220,155 235,170 M250,110 C270,105 290,110 305,125 M420,125 C440,110 465,108 485,118 M470,170 C490,155 515,152 535,165" stroke="var(--artery)" stroke-width="6" fill="none" opacity=".7"/>
+<path d="M300,400 C320,412 360,412 380,400 M280,420 C320,436 360,436 400,420" stroke="var(--artery)" stroke-width="6" fill="none" opacity=".7"/>
+<text x="340" y="460" text-anchor="middle" class="slbl" fill="var(--artery)">blood in sulci + basal cisterns</text></g>
+<text x="60" y="120" class="slbl">Scalp</text><path d="M92,116 L104,110" stroke="var(--sv-line)" stroke-width="1"/>
+<text x="40" y="160" class="slbl">Skull</text><path d="M70,156 L108,150" stroke="var(--sv-line)" stroke-width="1"/>
+<text x="40" y="200" class="slbl">Dura</text><path d="M68,196 L116,196" stroke="var(--sv-line)" stroke-width="1"/>
+<text x="40" y="230" class="slbl">Arachnoid</text><path d="M96,226 L122,210" stroke="var(--sv-line)" stroke-width="1"/>
+<text x="40" y="260" class="slbl">Pia / brain</text><path d="M96,256 L130,250" stroke="var(--sv-line)" stroke-width="1"/>
 <text x="560" y="100" class="slbl">Pterion region</text>
 <text x="352" y="50" class="slbl">Superior sagittal sinus</text>
-<text x="436" y="100" class="slbl" fill="#60a5fa">Bridging vein</text>
-<text x="540" y="120" class="slbl" fill="#f87171">Middle meningeal a.</text>
+<text x="436" y="100" class="slbl" fill="var(--vein)">Bridging vein</text>
+<text x="540" y="120" class="slbl" fill="var(--artery)">Middle meningeal a.</text>
 <text x="340" y="500" text-anchor="middle" class="slbl">Coronal section · pick a haemorrhage type below to see its shape & source</text>
 </svg>`;
 
 /* ---------- Body surface map ---------- */
 S.bodyMap = () => `<svg viewBox="0 0 300 640" xmlns="http://www.w3.org/2000/svg" id="body-svg">
 <style>
-  .sil{fill:#1a2740;stroke:#3a4f78;stroke-width:2}
+  .sil{fill:var(--sv-fill);stroke:var(--sv-line);stroke-width:2}
   .pt{cursor:pointer}
-  .pt circle.core{fill:#2dd4bf;stroke:#0d1526;stroke-width:2;transition:fill .2s}
-  .pt circle.ring{fill:none;stroke:#2dd4bf;stroke-width:1.5;opacity:.5}
-  .pt:hover circle.core{fill:#fbbf24}
-  .pt.active circle.core{fill:#f87171}
-  .pt.active circle.ring{stroke:#f87171;opacity:.9}
-  .btxt{fill:#5f7396;font-size:9px}
+  .pt circle.core{fill:var(--accent);stroke:var(--sv-fill);stroke-width:2;transition:fill .2s}
+  .pt circle.ring{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:.5}
+  .pt:hover circle.core{fill:var(--nerve)}
+  .pt.active circle.core{fill:var(--artery)}
+  .pt.active circle.ring{stroke:var(--artery);opacity:.9}
+  .btxt{fill:var(--faint);font-size:9px}
 </style>
 <circle cx="150" cy="42" r="24" class="sil"/>
 <path class="sil" d="M138,64 L162,64 L164,90 L136,90 Z"/>

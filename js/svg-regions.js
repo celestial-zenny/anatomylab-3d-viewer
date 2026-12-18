@@ -4,39 +4,39 @@
 const S = {};
 const st = (id, inner, part) => `<g class="struct hit" data-struct="${id}"${part ? ` data-part="${part}"` : ""}>${inner}</g>`;
 const lbl = (x, y, t, cls = "lbl-s", anchor = "start") => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${t}</text>`;
-const lead = (x1, y1, x2, y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="#42567e" stroke-width="1" fill="none"/>`;
+const lead = (x1, y1, x2, y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="var(--sv-line)" stroke-width="1" fill="none"/>`;
 
 /* ============ AXILLA / DISSECTION SCENE (anterior right shoulder) ============ */
 S.axillaScene = function () {
   let o = `<svg viewBox="0 0 700 560" xmlns="http://www.w3.org/2000/svg" id="axilla-svg">
   <style>
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:1.5}
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.5;opacity:.92}
-    .musc-d{fill:#c9584a;stroke:#8f3d31;stroke-width:1.5;opacity:.92}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:1.5}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.5;opacity:.92}
+    .musc-d{fill:var(--muscle-d);stroke:var(--ink);stroke-width:1.5;opacity:.92}
     .ghost{opacity:.45}
-    .art{fill:none;stroke:#f87171;stroke-width:8;stroke-linecap:round}
-    .art-b{fill:none;stroke:#f87171;stroke-width:4;stroke-linecap:round}
-    .vein{fill:none;stroke:#60a5fa;stroke-width:9;stroke-linecap:round;opacity:.9}
-    .vein-s{fill:none;stroke:#60a5fa;stroke-width:4;stroke-linecap:round;opacity:.85}
-    .nerve{fill:none;stroke:#fbbf24;stroke-width:6;stroke-linecap:round}
-    .nerve-s{fill:none;stroke:#fbbf24;stroke-width:3.5;stroke-linecap:round}
-    .nerve-d{fill:none;stroke:#fbbf24;stroke-width:4;stroke-linecap:round;stroke-dasharray:6 4;opacity:.8}
-    .fasc{fill:#8fa3c0;opacity:.16;stroke:#8fa3c0;stroke-width:1.5;stroke-dasharray:5 4}
-    .node{fill:#a3e635;stroke:#6f9c22;stroke-width:1.2}
-    .skin{fill:#d9b38c;opacity:.28;stroke:#b98c5e;stroke-width:2}
+    .art{fill:none;stroke:var(--artery);stroke-width:8;stroke-linecap:round}
+    .art-b{fill:none;stroke:var(--artery);stroke-width:4;stroke-linecap:round}
+    .vein{fill:none;stroke:var(--vein);stroke-width:9;stroke-linecap:round;opacity:.9}
+    .vein-s{fill:none;stroke:var(--vein);stroke-width:4;stroke-linecap:round;opacity:.85}
+    .nerve{fill:none;stroke:var(--nerve);stroke-width:6;stroke-linecap:round}
+    .nerve-s{fill:none;stroke:var(--nerve);stroke-width:3.5;stroke-linecap:round}
+    .nerve-d{fill:none;stroke:var(--nerve);stroke-width:4;stroke-linecap:round;stroke-dasharray:6 4;opacity:.8}
+    .fasc{fill:var(--fascia);opacity:.16;stroke:var(--fascia);stroke-width:1.5;stroke-dasharray:5 4}
+    .node{fill:var(--lymph);stroke:var(--lymph-d);stroke-width:1.2}
+    .skin{fill:var(--skin);opacity:.28;stroke:var(--skin-d);stroke-width:2}
     .struct.faded{opacity:.06;pointer-events:none}
   </style>`;
   /* skin */
   o += st("skin", `<path class="skin" d="M60,80 L250,64 C300,52 350,50 380,64 C410,76 424,98 430,130 L448,540 L372,540 L356,300 C352,268 340,246 318,238 L240,252 L60,240 Z"/>`, "base");
   /* ribs + serratus (medial wall) */
   o += st("serratus", `<g>
-    <path d="M70,120 C100,112 130,112 152,120 M70,152 C100,144 130,144 152,152 M70,184 C100,176 130,176 152,184 M70,216 C100,208 130,208 152,216" fill="none" stroke="#b9b29c" stroke-width="7" opacity=".7"/>
+    <path d="M70,120 C100,112 130,112 152,120 M70,152 C100,144 130,144 152,152 M70,184 C100,176 130,176 152,184 M70,216 C100,208 130,208 152,216" fill="none" stroke="var(--bone-line)" stroke-width="7" opacity=".7"/>
     <path d="M152,112 L176,120 L152,132 L176,144 L152,156 L176,168 L152,180 L176,192 L152,204 L176,216 L152,228 L196,236 L196,112 Z" class="musc-d"/>
     ${lbl(70, 106, "Ribs 1–5 + serratus anterior (medial wall)")}</g>`, "med-wall");
   /* clavicle + coracoid (apex) */
   o += st("clavicle-bone", `<path class="bone" d="M150,70 L360,56 L364,70 L154,84 Z"/><circle cx="352" cy="106" r="9" class="bone"/>${lbl(150, 62, "Clavicle · apex = clavicle + scapula + 1st rib")}`, "apex");
   /* humerus (lateral wall) */
-  o += st("humerus-bone", `<path class="bone" d="M396,118 L420,116 L436,420 L412,424 Z"/><path d="M404,130 L410,180" stroke="#b9b29c" stroke-width="2" fill="none"/>${lbl(440, 150, "Humerus", "lbl-s")}${lbl(440, 164, "(intertubercular groove", "lbl-xs")}${lbl(440, 176, "= lateral wall)", "lbl-xs")}`, "lat-wall");
+  o += st("humerus-bone", `<path class="bone" d="M396,118 L420,116 L436,420 L412,424 Z"/><path d="M404,130 L410,180" stroke="var(--bone-line)" stroke-width="2" fill="none"/>${lbl(440, 150, "Humerus", "lbl-s")}${lbl(440, 164, "(intertubercular groove", "lbl-xs")}${lbl(440, 176, "= lateral wall)", "lbl-xs")}`, "lat-wall");
   /* posterior wall ghosts */
   o += st("postwall", `<g class="ghost">
     <path class="musc-d" d="M300,140 L380,120 L390,160 L310,180 Z"/>
@@ -97,11 +97,11 @@ S.axillaScene = function () {
 S.quadScene = function () {
   let o = `<svg viewBox="0 0 660 500" xmlns="http://www.w3.org/2000/svg" id="quad-svg">
   <style>
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:1.5}
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.5;opacity:.9}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:1.5}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.5;opacity:.9}
     .space{stroke-width:2;stroke-dasharray:6 4}
-    .art{fill:none;stroke:#f87171;stroke-width:5;stroke-linecap:round}
-    .nerve{fill:none;stroke:#fbbf24;stroke-width:5;stroke-linecap:round}
+    .art{fill:none;stroke:var(--artery);stroke-width:5;stroke-linecap:round}
+    .nerve{fill:none;stroke:var(--nerve);stroke-width:5;stroke-linecap:round}
   </style>`;
   /* scapula + humerus */
   o += `<path class="bone" d="M120,150 L392,140 L396,154 L124,164 Z"/>`;
@@ -114,9 +114,9 @@ S.quadScene = function () {
   o += st("teresmajor", `<path class="musc" d="M310,300 L456,246 L464,270 L318,324 Z"/>${lbl(250, 320, "Teres major")}`, "q-inf");
   o += st("tricepslong", `<path class="musc" d="M398,200 L420,198 L424,470 L400,472 Z"/>${lbl(330, 460, "Long head triceps")}`, "q-med");
   /* spaces */
-  o += st("qspace", `<path class="space" d="M422,206 L450,200 L452,242 L424,246 Z" fill="rgba(45,212,191,.22)" stroke="#2dd4bf"/>${lbl(492, 224, "QUADRANGULAR", "lbl-b")}${lbl(492, 238, "axillary n. + PCHA", "lbl-xs")}`, "qspace");
-  o += st("tspace", `<path class="space" d="M340,214 L398,206 L398,250 L348,262 Z" fill="rgba(96,165,250,.2)" stroke="#60a5fa"/>${lbl(240, 232, "TRIANGULAR SPACE", "lbl-b")}${lbl(240, 246, "circumflex scapular a.", "lbl-xs")}`, "tspace");
-  o += st("tinterval", `<path class="space" d="M422,258 L452,252 L456,300 L426,306 Z" fill="rgba(167,139,250,.22)" stroke="#a78bfa"/>${lbl(492, 282, "TRIANGULAR INTERVAL", "lbl-b")}${lbl(492, 296, "radial n. + profunda brachii", "lbl-xs")}`, "tinterval");
+  o += st("qspace", `<path class="space" d="M422,206 L450,200 L452,242 L424,246 Z" fill="rgba(var(--accent-rgb),.22)" stroke="var(--accent)"/>${lbl(492, 224, "QUADRANGULAR", "lbl-b")}${lbl(492, 238, "axillary n. + PCHA", "lbl-xs")}`, "qspace");
+  o += st("tspace", `<path class="space" d="M340,214 L398,206 L398,250 L348,262 Z" fill="rgba(74,106,148,.2)" stroke="var(--vein)"/>${lbl(240, 232, "TRIANGULAR SPACE", "lbl-b")}${lbl(240, 246, "circumflex scapular a.", "lbl-xs")}`, "tspace");
+  o += st("tinterval", `<path class="space" d="M422,258 L452,252 L456,300 L426,306 Z" fill="rgba(107,79,138,.22)" stroke="var(--violet)"/>${lbl(492, 282, "TRIANGULAR INTERVAL", "lbl-b")}${lbl(492, 296, "radial n. + profunda brachii", "lbl-xs")}`, "tinterval");
   /* contents */
   o += st("axn", `<path class="nerve" d="M380,214 L452,210 C470,214 478,224 476,240"/>`, "axn");
   o += st("pcha", `<path class="art" d="M380,228 L452,226 C468,230 474,238 472,250"/>`, "pcha");
@@ -132,12 +132,12 @@ S.quadScene = function () {
 S.cubitalScene = function () {
   let o = `<svg viewBox="0 0 660 520" xmlns="http://www.w3.org/2000/svg" id="cubital-svg">
   <style>
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.5;opacity:.9}
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:1.5}
-    .art{fill:none;stroke:#f87171;stroke-width:7;stroke-linecap:round}
-    .nerve{fill:none;stroke:#fbbf24;stroke-width:6;stroke-linecap:round}
-    .vein{fill:none;stroke:#60a5fa;stroke-width:6;stroke-linecap:round;opacity:.9}
-    .tendon{fill:none;stroke:#e8e3d5;stroke-width:9;stroke-linecap:round}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.5;opacity:.9}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:1.5}
+    .art{fill:none;stroke:var(--artery);stroke-width:7;stroke-linecap:round}
+    .nerve{fill:none;stroke:var(--nerve);stroke-width:6;stroke-linecap:round}
+    .vein{fill:none;stroke:var(--vein);stroke-width:6;stroke-linecap:round;opacity:.9}
+    .tendon{fill:none;stroke:var(--bone);stroke-width:9;stroke-linecap:round}
     .ghost{opacity:.3}
   </style>`;
   /* floor ghosts */
@@ -147,19 +147,19 @@ S.cubitalScene = function () {
   o += st("tendon", `<path class="tendon" d="M322,170 L334,256"/><circle cx="348" cy="268" r="8" class="bone"/>${lbl(356, 262, "Biceps tendon → radial tuberosity")}`, "tendon");
   /* epicondyles + base line */
   o += `<circle cx="218" cy="208" r="12" class="bone"/><circle cx="446" cy="208" r="12" class="bone"/>`;
-  o += `<path d="M218,208 L446,208" stroke="#5f7396" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  o += `<path d="M218,208 L446,208" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
   o += lbl(150, 196, "Medial epicondyle") + lbl(452, 196, "Lateral epicondyle");
   /* boundaries */
   o += st("brachioradialis", `<path class="musc" d="M446,200 C460,240 450,300 420,360 C400,400 380,440 370,480 L340,470 C352,430 368,390 386,350 C410,300 420,250 424,208 Z"/>${lbl(452, 330, "Brachioradialis", "lbl-s")}${lbl(452, 344, "(lateral border)", "lbl-xs")}`, "lat-border");
   o += st("pronator", `<path class="musc" d="M218,200 C240,240 270,300 300,360 C316,400 330,440 336,480 L306,490 C296,446 280,404 262,364 C236,308 214,254 200,214 Z"/>${lbl(120, 330, "Pronator teres")}${lbl(120, 344, "(medial border)", "lbl-xs")}`, "med-border");
   /* fossa */
-  o += st("fossa", `<path d="M218,208 L446,208 L336,470 Z" fill="rgba(45,212,191,.1)" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="6 4"/>`, "fossa");
+  o += st("fossa", `<path d="M218,208 L446,208 L336,470 Z" fill="rgba(var(--accent-rgb),.1)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4"/>`, "fossa");
   /* contents */
   o += st("brachial-a", `<path class="art" d="M300,20 L306,120 C310,170 316,220 322,268 C340,300 356,340 366,400 L372,480 M322,268 C306,300 292,340 284,400 L280,480"/>${lbl(330, 300, "Brachial a. → radial + ulnar")}`, "artery");
   o += st("median-n", `<path class="nerve" d="M272,20 L278,120 C282,170 288,220 294,268 C296,300 296,330 292,360 L288,440"/>${lbl(180, 290, "Median n.")}`, "nerve");
   o += st("radial-n", `<path class="nerve" d="M420,180 C424,210 426,240 424,268 C420,310 414,350 408,400 L404,460 M424,268 C410,286 398,300 388,318 C378,340 370,360 364,390" stroke-dasharray="0"/>${lbl(430, 250, "Radial n. (deep to BR)", "lbl-xs")}${lbl(430, 262, "→ superficial + PIN", "lbl-xs")}`, "radial");
   /* roof overlay */
-  o += `<g id="cub-roof" class="ghost"><path class="vein" d="M400,140 C384,170 360,200 330,210 C300,200 276,180 252,150 M330,210 L326,240"/><path d="M330,240 C300,258 276,272 258,286 M330,240 C310,268 296,286 286,302" stroke="#8fa3c0" stroke-width="3" fill="none" opacity=".7"/>${lbl(340, 150, "Median cubital v. (roof)")}${lbl(200, 300, "Bicipital aponeurosis", "lbl-xs")}</g>`;
+  o += `<g id="cub-roof" class="ghost"><path class="vein" d="M400,140 C384,170 360,200 330,210 C300,200 276,180 252,150 M330,210 L326,240"/><path d="M330,240 C300,258 276,272 258,286 M330,240 C310,268 296,286 286,302" stroke="var(--fascia)" stroke-width="3" fill="none" opacity=".7"/>${lbl(340, 150, "Median cubital v. (roof)")}${lbl(200, 300, "Bicipital aponeurosis", "lbl-xs")}</g>`;
   o += lbl(330, 508, "Anterior elbow · lateral→medial: Tendon, Artery, Nerve (TAN) · roof/floor toggles below", "lbl-s", "middle");
   o += `</svg>`;
   return o;
@@ -169,29 +169,29 @@ S.cubitalScene = function () {
 S.poplitealScene = function () {
   let o = `<svg viewBox="0 0 660 540" xmlns="http://www.w3.org/2000/svg" id="pop-svg">
   <style>
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.5;opacity:.9}
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:1.5}
-    .art{fill:none;stroke:#f87171;stroke-width:8;stroke-linecap:round}
-    .vein{fill:none;stroke:#60a5fa;stroke-width:9;stroke-linecap:round;opacity:.9}
-    .nerve{fill:none;stroke:#fbbf24;stroke-width:7;stroke-linecap:round}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.5;opacity:.9}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:1.5}
+    .art{fill:none;stroke:var(--artery);stroke-width:8;stroke-linecap:round}
+    .vein{fill:none;stroke:var(--vein);stroke-width:9;stroke-linecap:round;opacity:.9}
+    .nerve{fill:none;stroke:var(--nerve);stroke-width:7;stroke-linecap:round}
     .ghost{opacity:.3}
   </style>`;
   /* floor ghost */
   o += `<g id="pop-floor" class="ghost"><path class="bone" d="M280,180 L390,180 L380,300 L290,300 Z" opacity=".5"/><path class="musc" d="M290,330 L380,330 L370,400 L300,400 Z"/>${lbl(300, 320, "Femur / capsule / popliteus (floor)")}</g>`;
   /* boundaries */
   o += st("bicepsfem", `<path class="musc" d="M470,20 C460,80 448,140 430,200 L408,224 L390,210 C408,150 420,90 428,20 Z"/>${lbl(476, 90, "Biceps femoris")}${lbl(476, 104, "(superolateral)", "lbl-xs")}`, "sup-lat");
-  o += st("semimem", `<path class="musc" d="M200,20 C210,80 224,140 244,200 L262,224 L282,210 C262,150 250,90 244,20 Z"/><path d="M232,20 C240,90 252,150 268,210" stroke="#a44a3c" stroke-width="4" fill="none"/>${lbl(60, 90, "Semimembranosus")}${lbl(60, 104, "+ semitendinosus", "lbl-xs")}${lbl(60, 118, "(superomedial)", "lbl-xs")}`, "sup-med");
+  o += st("semimem", `<path class="musc" d="M200,20 C210,80 224,140 244,200 L262,224 L282,210 C262,150 250,90 244,20 Z"/><path d="M232,20 C240,90 252,150 268,210" stroke="var(--ink)" stroke-width="4" fill="none"/>${lbl(60, 90, "Semimembranosus")}${lbl(60, 104, "+ semitendinosus", "lbl-xs")}${lbl(60, 118, "(superomedial)", "lbl-xs")}`, "sup-med");
   o += st("gastrolat", `<path class="musc" d="M430,330 C446,380 456,440 460,510 L420,514 C414,446 404,390 392,344 Z"/>${lbl(466, 420, "Gastroc lat.")}`, "inf-lat");
   o += st("gastromed", `<path class="musc" d="M240,330 C224,380 214,440 210,510 L250,514 C256,446 266,390 278,344 Z"/>${lbl(60, 420, "Gastroc med.")}`, "inf-med");
   /* diamond */
-  o += st("diamond", `<path d="M262,224 L408,224 L430,330 L335,430 L240,330 Z" fill="rgba(45,212,191,.1)" stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="6 4"/>`, "fossa");
+  o += st("diamond", `<path d="M262,224 L408,224 L430,330 L335,430 L240,330 Z" fill="rgba(var(--accent-rgb),.1)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4"/>`, "fossa");
   /* deepest → superficial */
   o += st("pop-art", `<path class="art" d="M350,120 C352,180 352,240 350,300 C348,350 344,390 340,420 C330,450 322,480 318,510 M340,420 C350,450 356,480 360,510"/>${lbl(360, 300, "Popliteal a. (DEEPEST)")}`, "artery");
   o += st("pop-vein", `<path class="vein" d="M368,130 C370,190 368,250 364,310 C360,360 356,400 352,430"/>${lbl(380, 250, "Popliteal v.")}`, "vein");
   o += st("tibial-n", `<path class="nerve" d="M330,100 C332,170 332,240 330,310 C328,370 326,420 324,480 M330,300 C322,340 316,380 312,430"/>${lbl(180, 250, "Tibial n. (most superficial)")}`, "nerve");
   o += st("common-fib", `<path class="nerve" d="M416,60 C408,120 398,170 388,214 C398,240 412,258 428,270 C436,310 440,350 442,400"/><circle cx="432" cy="268" r="9" class="bone"/>${lbl(448, 250, "Common fibular n.")}${lbl(448, 264, "→ fibular neck", "lbl-xs")}`, "fibular");
   /* roof */
-  o += `<g id="pop-roof" class="ghost"><path d="M262,224 L408,224 L430,330 L335,430 L240,330 Z" fill="#8fa3c0" opacity=".18"/><path class="vein" d="M335,510 C335,460 335,410 335,360 C335,345 340,335 352,330" stroke-width="4"/>${lbl(344, 480, "Small saphenous v. (roof)")}</g>`;
+  o += `<g id="pop-roof" class="ghost"><path d="M262,224 L408,224 L430,330 L335,430 L240,330 Z" fill="var(--fascia)" opacity=".18"/><path class="vein" d="M335,510 C335,460 335,410 335,360 C335,345 340,335 352,330" stroke-width="4"/>${lbl(344, 480, "Small saphenous v. (roof)")}</g>`;
   o += lbl(330, 532, "Posterior knee · shallow→deep: tibial Nerve → popliteal Vein → popliteal Artery", "lbl-s", "middle");
   o += `</svg>`;
   return o;
@@ -279,21 +279,21 @@ const XS = {
 };
 S.crossSection = function (level) {
   const X = XS[level]; if (!X) return "";
-  const nvColor = { artery: "#f87171", vein: "#60a5fa", nerve: "#fbbf24" };
+  const nvColor = { artery: "var(--artery)", vein: "var(--vein)", nerve: "var(--nerve)" };
   let o = `<svg viewBox="0 0 560 560" xmlns="http://www.w3.org/2000/svg" id="xs-svg">
   <style>
-    .skinring{fill:#1a2740;stroke:#d9b38c;stroke-width:7;opacity:.95}
-    .fascring{fill:none;stroke:#8fa3c0;stroke-width:2.5;stroke-dasharray:7 5;opacity:.8}
+    .skinring{fill:var(--sv-fill);stroke:var(--skin);stroke-width:7;opacity:.95}
+    .fascring{fill:none;stroke:var(--fascia);stroke-width:2.5;stroke-dasharray:7 5;opacity:.8}
     .comp{stroke-width:1.5;opacity:.5;transition:opacity .2s}
     .comp:hover{opacity:.8}
-    .bone{fill:#e8e3d5;stroke:#b9b29c;stroke-width:2}
-    .musc{fill:#e0705f;stroke:#a44a3c;stroke-width:1.2;opacity:.85}
-    .septa{stroke:#8fa3c0;stroke-width:3;fill:none;opacity:.9}
-    .nvdot{stroke:#0d1526;stroke-width:2}
+    .bone{fill:var(--bone);stroke:var(--bone-line);stroke-width:2}
+    .musc{fill:var(--muscle);stroke:var(--ink);stroke-width:1.2;opacity:.85}
+    .septa{stroke:var(--fascia);stroke-width:3;fill:none;opacity:.9}
+    .nvdot{stroke:var(--sv-fill);stroke-width:2}
   </style>`;
   o += `<circle cx="280" cy="280" r="${X.r}" class="skinring"/><circle cx="280" cy="280" r="${X.r - 14}" class="fascring"/>`;
-  const compFill = { "arm-ant": "#2dd4bf", "arm-post": "#a78bfa", "fa-ant": "#2dd4bf", "fa-post": "#a78bfa", "fa-wad": "#f472b6", "th-ant": "#2dd4bf", "th-med": "#f472b6", "th-post": "#a78bfa", "lg-ant": "#2dd4bf", "lg-lat": "#f472b6", "lg-spost": "#a78bfa", "lg-dpost": "#60a5fa" };
-  X.comps.forEach(c => { o += `<path d="${c.d}" class="comp hit" data-comp="${c.id}" fill="${compFill[c.id] || "#2dd4bf"}" stroke="${compFill[c.id] || "#2dd4bf"}"/>`; });
+  const compFill = { "arm-ant": "var(--accent)", "arm-post": "var(--violet)", "fa-ant": "var(--accent)", "fa-post": "var(--violet)", "fa-wad": "var(--pink)", "th-ant": "var(--accent)", "th-med": "var(--pink)", "th-post": "var(--violet)", "lg-ant": "var(--accent)", "lg-lat": "var(--pink)", "lg-spost": "var(--violet)", "lg-dpost": "var(--vein)" };
+  X.comps.forEach(c => { o += `<path d="${c.d}" class="comp hit" data-comp="${c.id}" fill="${compFill[c.id] || "var(--accent)"}" stroke="${compFill[c.id] || "var(--accent)"}"/>`; });
   X.septa.forEach(d => { o += `<path d="${d}" class="septa"/>`; });
   X.muscles.forEach(m => { o += `<path d="${m.d}" class="musc"/>`; });
   X.bones.forEach(b => { o += `<circle cx="${b.cx}" cy="${b.cy}" r="${b.r}" class="bone"/>`; });
@@ -310,15 +310,15 @@ S.planeView = function (level, plane) {
   const names = { arm: "Arm", forearm: "Forearm", thigh: "Thigh", leg: "Leg" };
   const isLeg = level === "thigh" || level === "leg";
   const limb = isLeg
-    ? `<path d="M120,30 C150,26 170,40 172,80 L176,200 C178,240 176,280 172,320 L168,420 L120,424 L116,320 C112,280 110,240 112,200 L116,80 C116,50 112,36 120,30 Z" fill="#1a2740" stroke="#3a4f78" stroke-width="2"/>`
-    : `<path d="M120,30 C150,26 170,40 172,80 L176,200 C178,240 176,280 172,320 L168,420 L120,424 L116,320 C112,280 110,240 112,200 L116,80 C116,50 112,36 120,30 Z" fill="#1a2740" stroke="#3a4f78" stroke-width="2"/>`;
+    ? `<path d="M120,30 C150,26 170,40 172,80 L176,200 C178,240 176,280 172,320 L168,420 L120,424 L116,320 C112,280 110,240 112,200 L116,80 C116,50 112,36 120,30 Z" fill="var(--sv-fill)" stroke="var(--sv-line)" stroke-width="2"/>`
+    : `<path d="M120,30 C150,26 170,40 172,80 L176,200 C178,240 176,280 172,320 L168,420 L120,424 L116,320 C112,280 110,240 112,200 L116,80 C116,50 112,36 120,30 Z" fill="var(--sv-fill)" stroke="var(--sv-line)" stroke-width="2"/>`;
   const cutY = 210;
   const line = plane === "axial"
-    ? `<path d="M96,${cutY} L200,${cutY}" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="8 5"/><text x="206" y="${cutY + 4}" class="lbl-s">axial plane</text>`
+    ? `<path d="M96,${cutY} L200,${cutY}" stroke="var(--accent)" stroke-width="3" stroke-dasharray="8 5"/><text x="206" y="${cutY + 4}" class="lbl-s">axial plane</text>`
     : plane === "sagittal"
-      ? `<path d="M144,20 L144,430" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="8 5"/><text x="152" y="40" class="lbl-s">sagittal plane</text>`
-      : `<path d="M144,20 L144,430" stroke="#f472b6" stroke-width="3" stroke-dasharray="8 5" transform="rotate(90 144 225)"/><text x="152" y="40" class="lbl-s">coronal plane</text>`;
-  return `<svg viewBox="0 0 300 460" xmlns="http://www.w3.org/2000/svg"><style>.lbl-s{fill:#93a5c4;font-size:11px}</style>
+      ? `<path d="M144,20 L144,430" stroke="var(--accent)" stroke-width="3" stroke-dasharray="8 5"/><text x="152" y="40" class="lbl-s">sagittal plane</text>`
+      : `<path d="M144,20 L144,430" stroke="var(--pink)" stroke-width="3" stroke-dasharray="8 5" transform="rotate(90 144 225)"/><text x="152" y="40" class="lbl-s">coronal plane</text>`;
+  return `<svg viewBox="0 0 300 460" xmlns="http://www.w3.org/2000/svg"><style>.lbl-s{fill:var(--muted);font-size:11px}</style>
     ${limb}${line}
     <text x="144" y="452" text-anchor="middle" class="lbl-s">${names[level]} — ${plane} cut</text></svg>`;
 };

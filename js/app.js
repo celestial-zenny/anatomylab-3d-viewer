@@ -63,7 +63,7 @@ function weakPool(n, bank = D.QUESTIONS) {
 const dueCount = (bank = D.QUESTIONS) => bank.filter(q => isDue(qStat(q))).length;
 function topicStats() {
   const tags = D.QUIZ_TAGS.filter(t => t.id !== "all").map(t => ({ ...t, href: "#/quiz/" + t.id }))
-    .concat([{ id: "3d-find", name: "3D: find it", icon: "🧊", href: "#/quiz" }, { id: "3d-name", name: "3D: name it", icon: "🧊", href: "#/quiz" }]);
+    .concat([{ id: "3d-find", name: "3D: find it", icon: "", href: "#/quiz" }, { id: "3d-name", name: "3D: name it", icon: "", href: "#/quiz" }]);
   const all = D.QUESTIONS.concat(BANK3D);
   return tags.map(t => {
     let seen = 0, wrong = 0;
@@ -82,7 +82,7 @@ let BANK3D = [];
 /* ---------------- body region ----------------
    Region-tagged arrays (x.rg: "ul" default · "ll" · "both") are swapped for the chosen
    region's subset, so every module, the search index and the 3D viewer only see that region. */
-const REGIONS = { ul: { name: "Upper limb", short: "upper limb", ico: "💪" }, ll: { name: "Lower limb", short: "lower limb", ico: "🦵" } };
+const REGIONS = { ul: { name: "Upper limb", short: "upper limb", ico: "" }, ll: { name: "Lower limb", short: "lower limb", ico: "" } };
 const RKEYS = ["SPACES", "ANASTOMOSES", "NERVES", "LESIONS", "CLINICAL", "CROSSSECTIONS", "QUESTIONS", "STRUCTURES_3D"];
 const ALL = {}; RKEYS.forEach(k => { ALL[k] = D[k] || []; });
 let region = store.region;
@@ -116,7 +116,7 @@ function importProgress(file) {
       if (!obj(d) || !obj(d.studied) || !(obj(d.quiz) || obj(d.quizR)) || (d.qstats !== undefined && !obj(d.qstats))) throw 0;
       if (!confirm("Replace your current progress with the imported file?")) return;
       store = migrate({ studied: d.studied, quiz: d.quiz, quiz3d: d.quiz3d, quizR: d.quizR, quiz3dR: d.quiz3dR, region: d.region, qstats: d.qstats || {} });
-      applyRegion(store.region); save(); refreshProgress(); route(); toast("Progress imported ✓");
+      applyRegion(store.region); save(); refreshProgress(); route(); toast("Progress imported");
     } catch (e) { toast("That file isn't an AnatomyLab progress export"); }
   };
   r.readAsText(file);
@@ -126,17 +126,17 @@ const isStudied = k => !!store.studied[k];
 const toggleStudied = k => { store.studied[k] = !store.studied[k]; if (!store.studied[k]) delete store.studied[k]; save(); refreshProgress(); };
 
 const MODULES = [
-  { id: "home", ico: "🏠", name: "Home" },
-  { id: "spaces", num: "01", ico: "🔺", name: "Spaces & Fossae" },
-  { id: "flow", num: "02", ico: "🩸", name: "Flow & Anastomoses" },
-  { id: "dissect", num: "03", ico: "🔪", name: "Dissection & Sections" },
-  { id: "nerves", num: "04", ico: "⚡", name: "Fascia & Nerve Tracing" },
-  { id: "clinical", num: "05", ico: "🩺", name: "Clinical Correlations" },
-  { id: "embryo", num: "06", ico: "🧬", name: "Embryology & Anomalies" },
-  { id: "lesions", num: "07", ico: "🎯", name: "Nerve Lesion Simulator" },
-  { id: "vascular", num: "08", ico: "🚨", name: "Vascular Injury & Bleeding" },
-  { id: "3d", ico: "🧊", name: "3D Atlas" },
-  { id: "quiz", ico: "📝", name: "Quiz" },
+  { id: "home", ico: "", name: "Home" },
+  { id: "spaces", num: "01", ico: "", name: "Spaces & Fossae" },
+  { id: "flow", num: "02", ico: "", name: "Flow & Anastomoses" },
+  { id: "dissect", num: "03", ico: "", name: "Dissection & Sections" },
+  { id: "nerves", num: "04", ico: "", name: "Fascia & Nerve Tracing" },
+  { id: "clinical", num: "05", ico: "", name: "Clinical Correlations" },
+  { id: "embryo", num: "06", ico: "", name: "Embryology & Anomalies" },
+  { id: "lesions", num: "07", ico: "", name: "Nerve Lesion Simulator" },
+  { id: "vascular", num: "08", ico: "", name: "Vascular Injury & Bleeding" },
+  { id: "3d", ico: "", name: "3D Atlas" },
+  { id: "quiz", ico: "", name: "Quiz" },
   { id: "about", ico: "", name: "About" }
 ];
 let TOPICS = {};
@@ -191,8 +191,35 @@ function pageHead(kicker, title, lede) { return `<div class="page-head"><h1>${ti
 function plate(svg, fig, caption) {
   return `<figure class="plate" data-fig="${fig}">${svg}<figcaption><b>Fig. ${fig}</b> ${caption}</figcaption><ol class="plate-key"></ol></figure>`;
 }
-function platify(root) {
-  $$("figure.plate", root).forEach(fig => {
+/* Turns every diagram panel (.stage with a title and an SVG) into a numbered atlas figure:
+   the title becomes a "Fig. <module>.<n>" caption under the diagram, and labels inside
+   structures become numbered callouts (platify). Runs after every render (see the observer). */
+function figures() {
+  const mod = MODULES.find(m => m.id === (location.hash.split("/")[1] || "home"));
+  const chap = mod && mod.num ? +mod.num : null;
+  let n = 0;
+  $$(".stage", view).forEach(st => {
+    if (st.querySelector("figure.plate") || st.classList.contains("v3d-stage")) { if (st.querySelector("figure.plate")) n++; return; }
+    const svg = st.querySelector("svg"); if (!svg) return;
+    n++;
+    let cap = st.querySelector(":scope > figcaption");
+    const h3 = st.querySelector(":scope > .stage-title h3");
+    if (!cap && h3) {
+      st.classList.add("plate");
+      cap = document.createElement("figcaption");
+      cap.dataset.title = h3.textContent;
+      h3.remove();
+      let holder = svg; while (holder.parentElement !== st) holder = holder.parentElement;
+      holder.after(cap);
+      if (svg.querySelector("g.struct text")) { const ol = document.createElement("ol"); ol.className = "plate-key"; cap.after(ol); }
+    }
+    const html = `<b>Fig. ${chap ? chap + "." + n : n}</b> ${esc(cap ? cap.dataset.title : "")}`;
+    if (cap && cap.innerHTML !== html) cap.innerHTML = html; // only on change: this runs from a MutationObserver
+    if (st.querySelector(".plate-key") && !svg.dataset.plated) { svg.dataset.plated = "1"; platify(null, [st]); }
+  });
+}
+function platify(root, els) { // els: containers to process (default: every figure.plate in root)
+  (els || $$("figure.plate", root)).forEach(fig => {
     const svg = fig.querySelector("svg"), key = fig.querySelector(".plate-key"); if (!svg || !key) return;
     const NS = "http://www.w3.org/2000/svg"; let n = 0; const items = [];
     const ink = document.createElementNS(NS, "g"); ink.setAttribute("class", "plate-ink");
@@ -356,7 +383,7 @@ function renderFlow() {
   flowSel = a.id;
   if (!a.scenarios.find(s => s.id === flowScenario)) flowScenario = "normal";
   setCrumb("Flow & Anastomoses", a.name);
-  view.innerHTML = pageHead("Module 02 · Blood flow", "Flow & Anastomoses", "Animated directional flow. Pick a network, then apply an occlusion scenario to watch collateral pathways reverse and reperfuse the territory.") +
+  view.innerHTML = pageHead("", "Flow & Anastomoses", "Pick a network, then block a vessel to see which collateral routes reverse and keep the territory supplied.") +
     chips(D.ANASTOMOSES, flowSel, "flow") +
     `<div class="split">
       <div class="stage"><div class="stage-title"><h3>${a.name}</h3></div>
@@ -365,7 +392,7 @@ function renderFlow() {
         <div class="legend"><span><i style="background:var(--artery)"></i>antegrade flow</span><span><i style="background:var(--green)"></i>collateral / reversed</span><span><i style="background:#4b5b78"></i>occluded</span><span class="muted">dashes animate in flow direction</span></div>
       </div>
       <div class="panel">
-        <h2>${a.icon} ${a.name}</h2><div class="sub">${a.region}</div>
+        <h2>${a.name}</h2><div class="sub">${a.region}</div>
         <p>${a.intro}</p>
         <h4>Contributing vessels</h4>${kv(a.contributors.map(c => [c.v, `<b>${esc(c.o)}</b><br><span class="muted small">${esc(c.t)}</span>`]))}
         <h4>Branching hierarchy</h4><p>${a.hierarchy}</p>
@@ -389,7 +416,7 @@ function applyScenario(a) {
     if (sc.collateral.includes(id)) v.classList.add("collat");
   });
   $$("#flow-stage .xmark").forEach(x => x.style.display = sc.occluded.includes(x.dataset.xfor) ? "" : "none");
-  $("#scen-desc").innerHTML = `<p>${sc.desc}</p>` + (sc.outcome ? `<div class="${sc.id === "acute" || sc.id === "rmca" || sc.id === "basilar" ? "warn-box" : "pearl"}"><b>${sc.id === "acute" || sc.id === "rmca" || sc.id === "basilar" ? "⚠ Danger." : "Outcome."}</b> ${sc.outcome}</div>` : "");
+  $("#scen-desc").innerHTML = `<p>${sc.desc}</p>` + (sc.outcome ? `<div class="${sc.id === "acute" || sc.id === "rmca" || sc.id === "basilar" ? "warn-box" : "pearl"}"><b>${sc.id === "acute" || sc.id === "rmca" || sc.id === "basilar" ? "Danger." : "Outcome."}</b> ${sc.outcome}</div>` : "");
 }
 
 /* ================= MODULE: DISSECTION ================= */
@@ -399,7 +426,7 @@ function renderDissect() {
   setCrumb("Dissection & Cross-sections");
   const ll = region === "ll";
   if (ll) dissectMode = "sections"; // the layer dissection is the axilla (upper limb)
-  view.innerHTML = pageHead("Module 03 · Dissection", ll ? "Cross-sectioning" : "Dissection & Cross-sectioning", ll ? "Interactive axial/sagittal/coronal slices of the thigh and leg." : "Granular layer peeling of the axilla, plus interactive axial/sagittal/coronal slices of the limbs.") +
+  view.innerHTML = pageHead("", ll ? "Cross-sections" : "Dissection & Cross-sections", ll ? "Axial, sagittal and coronal sections of the thigh and leg." : "Take the axilla apart one structure at a time, or look at axial, sagittal and coronal sections of the limbs.") +
     `<div class="seg" id="dissect-seg"${ll ? " hidden" : ""}><button data-dm="layers" class="${dissectMode === "layers" ? "active" : ""}">Layer dissection</button><button data-dm="sections" class="${dissectMode === "sections" ? "active" : ""}">Cross-sections</button></div>
     <div id="dissect-body"></div>`;
   $$("#dissect-seg button").forEach(b => b.onclick = () => { dissectMode = b.dataset.dm; renderDissect(); });
@@ -413,15 +440,15 @@ function renderLayers() {
     return `<div class="layer-group"><div class="lg-title">Layer ${L.id} · ${L.name}</div>${items.map(s => `<label class="layer-item"><input type="checkbox" data-layerstruct="${s.id}" ${layerState[s.id] ? "checked" : ""}><span class="sw" style="background:${s.color}"></span>${esc(s.name)}</label>`).join("")}</div>`;
   }).join("");
   $("#dissect-body").innerHTML = `<div class="split">
-    <div class="stage"><div class="stage-title"><h3>Anterior shoulder & axilla — peel layers</h3></div>
+    <div class="stage"><div class="stage-title"><h3>Anterior shoulder and axilla, layer by layer</h3></div>
       <div id="layer-stage">${SVG.axillaScene()}</div>
       <div class="stage-controls" style="flex-direction:column;align-items:stretch">
-        <label class="small muted">Peel to depth (hides superficial layers): <span id="peel-val">0</span></label>
+        <label class="small muted">Depth (hides the layers above): <span id="peel-val">0</span></label>
         <input type="range" id="peel" min="0" max="7" value="0">
-        <div class="hint" id="layer-caption">Toggle individual structures, or drag the slider to peel. Click a structure for details.</div>
+        <div class="hint" id="layer-caption">Switch structures on and off, or drag the slider. Tap a structure for details.</div>
       </div>
     </div>
-    <div class="panel"><h2>🔪 Layer control</h2><div class="sub">Selective, granular peeling — not rigid presets.</div>
+    <div class="panel"><h2>Layers</h2><div class="sub">Hide or show each structure, or use the slider to remove whole layers.</div>
       <div id="layer-list">${groups}</div>
       <div id="struct-info"></div>
       ${markBtn("dissect", "dissection")}${quizBtn("dissect")}
@@ -437,7 +464,7 @@ function renderLayers() {
   $$("#layer-stage .struct").forEach(g => g.onclick = () => {
     $$("#layer-stage .struct").forEach(x => x.classList.remove("selected")); g.classList.add("selected");
     const s = D.DISSECTION_STRUCTURES.find(x => x.id === g.dataset.struct);
-    if (s) $("#struct-info").innerHTML = `<h4>${esc(s.name)}</h4><p>${esc(s.brief)}</p><p class="small muted" style="margin-top:6px"><b>Relations:</b> ${esc(s.relations)}</p><div class="clinical-box"><div class="cb-title">⚕ Clinical</div>${esc(s.clinical)}</div>`;
+    if (s) $("#struct-info").innerHTML = `<h4>${esc(s.name)}</h4><p>${esc(s.brief)}</p><p class="small muted" style="margin-top:6px"><b>Relations:</b> ${esc(s.relations)}</p><div class="clinical-box"><div class="cb-title">Clinical</div>${esc(s.clinical)}</div>`;
   });
   applyVis(); bindMarks();
 }
@@ -451,10 +478,10 @@ function renderSections() {
       <div id="xs-stage">${xsPlane === "axial" ? SVG.crossSection(xsLevel) : SVG.planeView(xsLevel, xsPlane)}</div>
       <div class="legend"><span><i style="background:var(--artery)"></i>artery</span><span><i style="background:var(--vein)"></i>vein</span><span><i style="background:var(--nerve)"></i>nerve</span><span><i style="background:var(--muscle)"></i>muscle</span><span><i style="background:var(--bone)"></i>bone</span><span><i style="background:var(--fascia)"></i>fascia / septa</span></div>
     </div>
-    <div class="panel"><h2>${lvl.icon} ${lvl.name}</h2><div class="sub">${lvl.limb} · ${xsPlane} plane</div>
+    <div class="panel"><h2>${lvl.name}</h2><div class="sub">${lvl.limb} · ${xsPlane} plane</div>
       <p>${lvl.intro}</p>
       <h4>${xsPlane === "axial" ? "Compartments (click)" : "What this plane shows"}</h4>
-      <div id="comp-info">${xsPlane === "axial" ? lvl.compartments.map(c => `<details class="acc" data-compacc="${c.id}"><summary>${esc(c.name)}</summary><div class="acc-body"><b>Muscles:</b> ${esc(c.muscles)}<br><b>Nerve:</b> ${esc(c.nerve)}<br><b>Vessels:</b> ${esc(c.vessels)}<div class="clinical-box"><div class="cb-title">⚕ Clinical</div>${esc(c.clinical)}</div></div></details>`).join("") : `<p>${lvl.planes[xsPlane]}</p>`}</div>
+      <div id="comp-info">${xsPlane === "axial" ? lvl.compartments.map(c => `<details class="acc" data-compacc="${c.id}"><summary>${esc(c.name)}</summary><div class="acc-body"><b>Muscles:</b> ${esc(c.muscles)}<br><b>Nerve:</b> ${esc(c.nerve)}<br><b>Vessels:</b> ${esc(c.vessels)}<div class="clinical-box"><div class="cb-title">Clinical</div>${esc(c.clinical)}</div></div></details>`).join("") : `<p>${lvl.planes[xsPlane]}</p>`}</div>
       ${markBtn("dissect", xsLevel)}${quizBtn("dissect")}
     </div></div>`;
   $$("[data-xslevel]", view).forEach(c => c.onclick = () => { xsLevel = c.dataset.xslevel; renderSections(); });
@@ -474,23 +501,23 @@ function renderNerves() {
   nerveSel = n.id;
   const ll = region === "ll";
   setCrumb("Fascia & Nerve Tracing", n.name);
-  view.innerHTML = pageHead("Module 04 · Nerve pathways", "Fascia & End-to-End Nerve Tracing", "Trace a nerve continuously from root/plexus through spaces and compartments to its targets. The plexus lights up; sensory fields shade on the maps.") +
+  view.innerHTML = pageHead("", "Fascia & Nerve Tracing", "Follow a nerve from its roots, through the spaces and compartments it crosses, to the muscles and skin it supplies.") +
     chips(D.NERVES, nerveSel, "nerve") +
     `<div class="split">
       <div>
-        <div class="stage"><div class="stage-title"><h3>${ll ? "Lumbosacral" : "Brachial"} plexus — ${n.name} traced</h3></div><div id="nerve-plexus">${wide(ll ? SVG.llPlexus() : SVG.plexus())}</div>
-          <div class="legend"><span><i style="background:#e8c15a"></i>anterior division</span><span><i style="background:#9a7b24"></i>posterior division</span><span class="muted">teal glow = traced pathway</span></div></div>
-        ${ll ? `<div class="stage mt"><div class="stage-title"><h3>Sensory fields — lower limb</h3></div>${wide(SVG.llSensory())}</div>` : `<div class="stage mt"><div class="stage-title"><h3>Sensory fields — upper limb</h3></div>${wide(SVG.sensoryMaps())}</div>
-        <div class="stage mt"><div class="stage-title"><h3>Sensory fields — hand</h3></div>${wide(SVG.handMaps())}</div>`}
+        <div class="stage"><div class="stage-title"><h3>${ll ? "Lumbosacral" : "Brachial"} plexus with the ${n.name.toLowerCase()} nerve traced</h3></div><div id="nerve-plexus">${wide(ll ? SVG.llPlexus() : SVG.plexus())}</div>
+          <div class="legend"><span><i style="background:var(--nerve)"></i>anterior division</span><span><i style="background:var(--nerve-d)"></i>posterior division</span><span class="muted">outlined = traced pathway</span></div></div>
+        ${ll ? `<div class="stage mt"><div class="stage-title"><h3>Sensory fields of the lower limb</h3></div>${wide(SVG.llSensory())}</div>` : `<div class="stage mt"><div class="stage-title"><h3>Sensory fields of the upper limb</h3></div>${wide(SVG.sensoryMaps())}</div>
+        <div class="stage mt"><div class="stage-title"><h3>Sensory fields of the hand</h3></div>${wide(SVG.handMaps())}</div>`}
       </div>
       <div class="panel">
-        <h2>⚡ ${n.name} nerve</h2><div class="sub">${n.roots} · ${n.cord}</div>
+        <h2>${n.name} nerve</h2><div class="sub">${n.roots} · ${n.cord}</div>
         <h4>End-to-end course</h4><div class="step-list">${n.course.map(c => `<div class="step"><div><span class="where">${esc(c.where)}</span>${esc(c.d)}</div></div>`).join("")}</div>
         <h4>Motor supply</h4><ul class="tight">${n.motor.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
         <h4>Sensory supply</h4><ul class="tight">${n.sensory.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
         <h4>Lesion highlights</h4>${n.lesions.map(l => `<div class="warn-box">${esc(l)}</div>`).join("")}
         ${pearlBox(n.pearl)}
-        <div class="pearl"><b>Fascial context.</b> Nerves run in fascial planes & compartments — see <a href="#/dissect">Dissection & Sections</a> for the septa, sheaths and retinacula that guide (and trap) them.</div>
+        <div class="pearl"><b>Fascial context.</b> Nerves run in fascial planes and compartments. See <a href="#/dissect">Dissection & Sections</a> for the septa, sheaths and retinacula that guide (and trap) them.</div>
         ${view3dBtn("nerves", n.id)}${markBtn("nerves", n.id)}${quizBtn("nerves")}
       </div>
     </div>`;
@@ -513,7 +540,7 @@ function renderNerves() {
 let clinCat = "All", clinSel = null, clinMode = "scenarios";
 function renderClinical() {
   setCrumb("Clinical Correlations");
-  view.innerHTML = pageHead("Module 05 · Clinical correlations", "Clinical Correlations & Landmarks", "High-yield scenarios linked to the anatomy, plus procedural & surface landmarks on a body map.") +
+  view.innerHTML = pageHead("", "Clinical Correlations & Landmarks", "Common clinical cases explained through the anatomy, and the surface landmarks used for procedures.") +
     `<div class="seg" id="clin-seg"><button data-cm="scenarios" class="${clinMode === "scenarios" ? "active" : ""}">Clinical scenarios</button><button data-cm="landmarks" class="${clinMode === "landmarks" ? "active" : ""}">Procedures & landmarks</button></div><div id="clin-body"></div>`;
   $$("#clin-seg button").forEach(b => b.onclick = () => { clinMode = b.dataset.cm; renderClinical(); });
   if (clinMode === "scenarios") renderClinCards(); else renderLandmarks();
@@ -522,8 +549,8 @@ function renderClinCards() {
   const cats = ["All"].concat([...new Set(D.CLINICAL.map(c => c.cat))]);
   const list = D.CLINICAL.filter(c => clinCat === "All" || c.cat === clinCat);
   $("#clin-body").innerHTML = `<div class="chip-row">${cats.map(c => `<button class="chip ${c === clinCat ? "active" : ""}" data-clincat="${c}">${c}</button>`).join("")}</div>
-    <div class="split"><div class="grid c2" id="clin-grid">${list.map(c => `<div class="card ${clinSel === c.id ? "active" : ""}" data-clin="${c.id}">${isStudied("clinical:" + c.id) ? '<span class="studied-badge">✓</span>' : ""}<div class="c-cat">${esc(c.cat)} · ${esc(c.region)}</div><h3>${esc(c.title)}</h3><p>${esc(c.anatomy)}</p></div>`).join("")}</div>
-    <div class="panel" id="clin-detail">${clinSel ? clinDetail(D.CLINICAL.find(c => c.id === clinSel)) : '<h2>🩺 Pick a scenario</h2><p class="hint">Click any card to see the anatomy, presentation and a high-yield pearl.</p>'}</div></div>`;
+    <div class="split"><div class="grid c2" id="clin-grid">${list.map(c => `<div class="card ${clinSel === c.id ? "active" : ""}" data-clin="${c.id}">${isStudied("clinical:" + c.id) ? '<span class="studied-badge"></span>' : ""}<div class="c-cat">${esc(c.cat)} · ${esc(c.region)}</div><h3>${esc(c.title)}</h3><p>${esc(c.anatomy)}</p></div>`).join("")}</div>
+    <div class="panel" id="clin-detail">${clinSel ? clinDetail(D.CLINICAL.find(c => c.id === clinSel)) : '<h2>Pick a case</h2><p class="hint">Tap a case to see the anatomy, how it presents and an exam note.</p>'}</div></div>`;
   $$("[data-clincat]", view).forEach(c => c.onclick = () => { clinCat = c.dataset.clincat; renderClinCards(); });
   $$("[data-clin]", view).forEach(c => c.onclick = () => { clinSel = c.dataset.clin; renderClinCards(); });
   bindMarks();
@@ -533,15 +560,15 @@ function clinDetail(c) {
   return `<h2>${esc(c.title)}</h2><div class="sub">${esc(c.cat)} · ${esc(c.region)}</div>
     <h4>Anatomy at risk</h4><p>${esc(c.anatomy)}</p>
     <h4>Presentation</h4><p>${esc(c.presentation)}</p>
-    <div class="pearl"><b>Pearl.</b> ${esc(c.pearl)}</div>
+    <div class="pearl"><b>Exam note.</b> ${esc(c.pearl)}</div>
     ${markBtn("clinical", c.id)}${quizBtn("clinical")}`;
 }
 function renderLandmarks() {
   $("#clin-body").innerHTML = `<div class="split">
-    <div class="stage"><div class="stage-title"><h3>Surface landmarks — click a point</h3>
+    <div class="stage"><div class="stage-title"><h3>Surface landmarks (tap a point)</h3>
       <div class="seg" id="lm-seg"><button data-lm="proc" class="active">Procedures</button><button data-lm="pulse">Pulse / compression</button></div></div>
       <div id="lm-stage">${SVG.bodyMap()}</div></div>
-    <div class="panel" id="lm-info"><h2>📍 Procedures & landmarks</h2><p class="hint">Click a teal point on the body map. Toggle to pulse/compression points for haemorrhage control.</p><div id="lm-list"></div></div></div>`;
+    <div class="panel" id="lm-info"><h2>Procedures and landmarks</h2><p class="hint">Tap a point on the body map. Switch to pulse and compression points for bleeding control.</p><div id="lm-list"></div></div></div>`;
   const draw = kind => {
     const pts = kind === "proc" ? D.PROCEDURES : D.PULSE_POINTS;
     const g = $("#body-points"); g.innerHTML = pts.map(p => `<g class="pt" data-pt="${p.id}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="10"/><circle class="core" cx="${p.x}" cy="${p.y}" r="5.5"/></g>`).join("");
@@ -560,20 +587,20 @@ function renderEmbryo() {
   setCrumb("Embryology & Anomalies");
   const E = D.EMBRYO, ll = region === "ll";
   const anomalies = E.anomalies.filter(a => { const r = a.rg || "ul"; return r === "both" || r === region; });
-  view.innerHTML = pageHead("Module 06 · Embryology", "Embryology & Congenital Anomalies", "Limb patterning, ossification, haematopoiesis, aortic-arch derivatives, fetal shunts — each paired with its congenital anomaly.") +
+  view.innerHTML = pageHead("", "Embryology & Congenital Anomalies", "Limb development, ossification, blood formation, aortic arch derivatives and fetal shunts, each with the anomalies that follow when it goes wrong.") +
   `<div class="two-col">
-    <div class="card static"><h3>🦴 Limb development timeline</h3><div class="timeline mt">${E.limbTimeline.map(t => `<div class="tl-item"><div class="tl-when">${esc(t.when)}</div><h3>${esc(t.title)}</h3><p>${esc(t.d)}</p><div class="warn-box" style="margin-top:6px"><b>Anomaly:</b> ${esc(t.anomaly)}</div></div>`).join("")}</div>${markBtn("embryo", "limb-dev")}</div>
+    <div class="card static"><h3>Limb development timeline</h3><div class="timeline mt">${E.limbTimeline.map(t => `<div class="tl-item"><div class="tl-when">${esc(t.when)}</div><h3>${esc(t.title)}</h3><p>${esc(t.d)}</p><div class="warn-box" style="margin-top:6px"><b>Anomaly:</b> ${esc(t.anomaly)}</div></div>`).join("")}</div>${markBtn("embryo", "limb-dev")}</div>
     <div>
-      <div class="card static"><h3>🩸 Haematopoiesis sites</h3><div class="mt">${E.hematopoiesis.map(h => `<div style="margin-bottom:10px"><div class="small"><b>${esc(h.stage)}</b> <span class="muted">· ${esc(h.span)}</span></div><div class="bar" style="margin:4px 0"><div style="width:${h.share}%"></div></div><p class="small muted">${esc(h.d)}</p></div>`).join("")}</div><div class="pearl"><b>Mnemonic:</b> “Young Liver Synthesizes Blood” — Yolk sac → Liver → Spleen → Bone marrow.</div>${markBtn("embryo", "hematopoiesis")}</div>
-      <div class="card static mt"><h3>🦴 Ossification</h3><ul class="tight mt">${E.ossification.map(o => `<li>${esc(o)}</li>`).join("")}</ul>${markBtn("embryo", "ossification")}</div>
+      <div class="card static"><h3>Haematopoiesis sites</h3><div class="mt">${E.hematopoiesis.map(h => `<div style="margin-bottom:10px"><div class="small"><b>${esc(h.stage)}</b> <span class="muted">· ${esc(h.span)}</span></div><div class="bar" style="margin:4px 0"><div style="width:${h.share}%"></div></div><p class="small muted">${esc(h.d)}</p></div>`).join("")}</div><div class="pearl"><b>Mnemonic:</b> “Young Liver Synthesizes Blood”: Yolk sac → Liver → Spleen → Bone marrow.</div>${markBtn("embryo", "hematopoiesis")}</div>
+      <div class="card static mt"><h3>Ossification</h3><ul class="tight mt">${E.ossification.map(o => `<li>${esc(o)}</li>`).join("")}</ul>${markBtn("embryo", "ossification")}</div>
     </div>
   </div>
-  ${ll && E.llDev ? `<div class="card static mt"><h3>🦵 ${esc(E.llDev.title)}</h3><ul class="tight mt">${E.llDev.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul><div class="pearl">${esc(E.llDev.pearl)}</div>${markBtn("embryo", "ll-dev")}</div>` : ""}
+  ${ll && E.llDev ? `<div class="card static mt"><h3>${esc(E.llDev.title)}</h3><ul class="tight mt">${E.llDev.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul><div class="pearl">${esc(E.llDev.pearl)}</div>${markBtn("embryo", "ll-dev")}</div>` : ""}
   <div class="two-col mt">
-    <div class="card static"><h3>🫀 Aortic arch derivatives</h3>${kv(E.archDerivatives)}<div class="pearl">${E.archPearl}</div>${markBtn("embryo", "arches")}</div>
-    <div class="card static"><h3>🔀 Fetal shunts & remnants</h3>${kv(E.shunts.map(s => [s[0], `${esc(s[1])}<br><span class="muted small">→ ${esc(s[2])}</span>`]))}<div class="pearl"><b>Vasculogenesis vs angiogenesis.</b> ${esc(E.vasculo)}</div>${markBtn("embryo", "shunts")}</div>
+    <div class="card static"><h3>Aortic arch derivatives</h3>${kv(E.archDerivatives)}<div class="pearl">${E.archPearl}</div>${markBtn("embryo", "arches")}</div>
+    <div class="card static"><h3>Fetal shunts & remnants</h3>${kv(E.shunts.map(s => [s[0], `${esc(s[1])}<br><span class="muted small">→ ${esc(s[2])}</span>`]))}<div class="pearl"><b>Vasculogenesis vs angiogenesis.</b> ${esc(E.vasculo)}</div>${markBtn("embryo", "shunts")}</div>
   </div>
-  <h4 style="margin:20px 0 10px;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:1.5px">Congenital anomalies — click to expand</h4>
+  <h4 class="sec-h">Congenital anomalies</h4>
   <div class="grid c3">${anomalies.map(a => `<details class="acc card static" style="padding:0"><summary style="padding:14px 16px">${esc(a.name)} <span class="tag" style="margin-left:auto">${esc(a.tag)}</span></summary><div class="acc-body"><b>Mechanism:</b> ${esc(a.mech)}<br><br>${esc(a.facts)}</div></details>`).join("")}</div>
   <div style="max-width:340px">${markBtn("embryo", "anomalies")}${quizBtn("embryo")}</div>`;
   bindMarks();
@@ -587,18 +614,18 @@ function renderLesions() {
   const ll = region === "ll";
   setCrumb("Nerve Lesion Simulator", L.name);
   const presets = ["erb", "klumpke", "post-cord", "radial-groove", "cts", "ulnar-elbow", "guyon", "common-fibular"];
-  view.innerHTML = pageHead("Module 07 · Nerve lesions", "Site-Specific Lesion Simulator", "Click a root, trunk, cord or branch on the plexus — or pick a classic lesion. See the deformity, paralysed muscles, spared function and sensory-loss map.") +
+  view.innerHTML = pageHead("", "Nerve Lesions", "Pick a lesion, or tap a root, trunk, cord or branch on the plexus, to see the deformity, the paralysed muscles, what is spared and where sensation is lost.") +
     `<div class="chip-row">${D.LESIONS.map(l => `<button class="chip ${l.id === lesionSel ? "active" : ""}" data-lesion="${l.id}">${esc(l.name)}</button>`).join("")}</div>
     <div class="split">
       <div>
-        <div class="stage"><div class="stage-title"><h3>Lesion site & downstream effect</h3></div><div id="lesion-plexus">${wide(ll ? SVG.llPlexus() : SVG.plexus())}</div>
-          <div class="legend"><span><i style="background:var(--red)"></i>lesion site (pulsing)</span><span><i style="background:#f0908a"></i>affected downstream</span><span class="muted">dimmed = spared</span></div></div>
-        <div class="stage mt"><div class="stage-title"><h3>Classic deformity — ${L.deformity.name}</h3></div>${SVG.deformity(L.deformity.id)}<p class="small muted" style="margin-top:6px">${esc(L.deformity.desc)}</p></div>
-        ${ll ? `<div class="stage mt"><div class="stage-title"><h3>Sensory loss — lower limb</h3></div>${wide(SVG.llSensory())}</div>` : `<div class="stage mt"><div class="stage-title"><h3>Sensory loss — upper limb</h3></div>${wide(SVG.sensoryMaps())}</div>
-        <div class="stage mt"><div class="stage-title"><h3>Sensory loss — hand</h3></div>${wide(SVG.handMaps())}</div>`}
+        <div class="stage"><div class="stage-title"><h3>Lesion site and what lies downstream</h3></div><div id="lesion-plexus">${wide(ll ? SVG.llPlexus() : SVG.plexus())}</div>
+          <div class="legend"><span><i style="background:var(--red)"></i>lesion site (pulsing)</span><span><i style="background:var(--artery)"></i>affected downstream</span><span class="muted">dimmed = spared</span></div></div>
+        <div class="stage mt"><div class="stage-title"><h3>${L.deformity.name}</h3></div>${SVG.deformity(L.deformity.id)}<p class="small muted" style="margin-top:6px">${esc(L.deformity.desc)}</p></div>
+        ${ll ? `<div class="stage mt"><div class="stage-title"><h3>Sensory loss in the lower limb</h3></div>${wide(SVG.llSensory())}</div>` : `<div class="stage mt"><div class="stage-title"><h3>Sensory loss in the upper limb</h3></div>${wide(SVG.sensoryMaps())}</div>
+        <div class="stage mt"><div class="stage-title"><h3>Sensory loss in the hand</h3></div>${wide(SVG.handMaps())}</div>`}
       </div>
       <div class="panel">
-        <h2>🎯 ${L.name}</h2><div class="sub">${L.siteLabel}</div>
+        <h2>${L.name}</h2><div class="sub">${L.siteLabel}</div>
         <h4>Mechanism</h4><p>${esc(L.mechanism)}</p>
         <h4>Nerves affected</h4>${tags(L.nerves.map(n => ({ name: n, type: "nerve" })))}
         <h4>Motor fallout</h4>${kv(L.motor.map(m => [m[0], esc(m[1])]))}
@@ -623,7 +650,7 @@ function renderLesions() {
   $$("#lesion-plexus .seg").forEach(g => g.onclick = () => {
     const seg = g.dataset.seg;
     const match = D.LESIONS.find(l => l.site === seg);
-    if (match) { lesionSel = match.id; renderLesions(); } else toast("No classic preset here — try a highlighted site or a preset chip.");
+    if (match) { lesionSel = match.id; renderLesions(); } else toast("No lesion is set up for this spot. Try a highlighted site or one of the lesions above.");
   });
   bindMarks();
 }
@@ -633,7 +660,7 @@ let vascMode = "cranial", vascBleed = "epidural";
 function renderVascular() {
   setCrumb("Vascular Injury & Bleeding");
   const modes = [["cranial", "Intracranial"], ["compartment", "Compartment / Volkmann"], ["retroperitoneal", "Retroperitoneal"], ["ischemia", "Ischaemia"], ["compression", "Compression points"]];
-  view.innerHTML = pageHead("Module 08 · Vascular injury", "Vascular Injury & Bleeding", "How fascial planes contain or channel bleeding, how occlusion starves territories, and where to compress to stop haemorrhage.") +
+  view.innerHTML = pageHead("", "Vascular Injury & Bleeding", "How fascial planes hold or channel bleeding, what a blocked artery cuts off, and where to press to stop haemorrhage.") +
     `<div class="chip-row">${modes.map(m => `<button class="chip ${m[0] === vascMode ? "active" : ""}" data-vm="${m[0]}">${m[1]}</button>`).join("")}</div><div id="vasc-body"></div>`;
   $$("[data-vm]", view).forEach(b => b.onclick = () => { vascMode = b.dataset.vm; renderVascular(); });
   ({ cranial: vCranial, compartment: vCompartment, retroperitoneal: vRetro, ischemia: vIschemia, compression: vCompression })[vascMode]();
@@ -641,19 +668,19 @@ function renderVascular() {
 function vCranial() {
   const V = D.VASCULAR.cranial;
   $("#vasc-body").innerHTML = `<div class="split">
-    <div class="stage"><div class="stage-title"><h3>Skull & meninges — coronal</h3></div>${SVG.skull()}
+    <div class="stage"><div class="stage-title"><h3>Skull and meninges, coronal section</h3></div>${SVG.skull()}
       <div class="stage-controls">${V.map(b => `<button class="chip ${b.id === vascBleed ? "active" : ""}" data-bleed="${b.id}">${esc(b.name)}</button>`).join("")}</div></div>
     <div class="panel" id="bleed-info"></div></div>`;
   const show = id => {
     vascBleed = id; const b = V.find(x => x.id === id);
     ["epidural", "subdural", "sah"].forEach(k => { const g = $("#bleed-" + k); if (g) g.style.opacity = k === id ? "1" : "0"; });
     $$("[data-bleed]", view).forEach(x => x.classList.toggle("active", x.dataset.bleed === id));
-    $("#bleed-info").innerHTML = `<h2 style="color:${b.color}">${esc(b.name)}</h2>
+    $("#bleed-info").innerHTML = `<h2 style="border-left:3px solid ${b.color};padding-left:10px">${esc(b.name)}</h2>
       <h4>Bleeding source</h4><p>${esc(b.vessel)}</p>
       <h4>Site / mechanism</h4><p>${esc(b.site)}</p>
       <h4>Shape on CT</h4><p>${esc(b.shape)}</p>
       <h4>Clinical story</h4><p>${esc(b.story)}</p>
-      <div class="pearl"><b>Pearl.</b> ${esc(b.pearl)}</div>
+      <div class="pearl"><b>Exam note.</b> ${esc(b.pearl)}</div>
       ${markBtn("vascular", "cranial")}${quizBtn("vascular")}`;
     bindMarks();
   };
@@ -664,10 +691,10 @@ function vCranial() {
 function vCompartment() {
   const C = D.VASCULAR.compartmentStory;
   $("#vasc-body").innerHTML = `<div class="split">
-    <div class="stage"><div class="stage-title"><h3>Forearm slice — volar compartment at risk</h3></div>${SVG.crossSection("forearm")}
+    <div class="stage"><div class="stage-title"><h3>Forearm cross-section: the volar compartment at risk</h3></div>${SVG.crossSection("forearm")}
       <div class="legend"><span class="muted">The deep flexors (FDP/FPL) against the interosseous membrane die first.</span></div></div>
-    <div class="panel"><h2>🩸 ${esc(C.title)}</h2><div class="step-list mt">${C.steps.map(s => `<div class="step"><div>${esc(s)}</div></div>`).join("")}</div>
-      <div class="warn-box"><b>⚠ ${esc(C.pearl)}</b></div>
+    <div class="panel"><h2>${esc(C.title)}</h2><div class="step-list mt">${C.steps.map(s => `<div class="step"><div>${esc(s)}</div></div>`).join("")}</div>
+      <div class="warn-box"><b>${esc(C.pearl)}</b></div>
       ${markBtn("vascular", "compartment")}${quizBtn("vascular")}</div></div>`;
   const ant = $('#xs-stage [data-comp="fa-ant"]') || $('[data-comp="fa-ant"]'); if (ant) ant.style.opacity = ".95";
   bindMarks();
@@ -681,9 +708,9 @@ function vRetro() {
     <ellipse cx="200" cy="190" rx="60" ry="80" fill="#f87171" opacity=".3"/>
     <text x="200" y="190" text-anchor="middle" class="t">retroperitoneal space</text>
     <text x="200" y="210" text-anchor="middle" class="t">(AAA / pelvic fracture / psoas)</text>
-    <text x="200" y="345" text-anchor="middle" class="t">Litres can hide before tamponade — FAST may miss it</text></svg></div>
-    <div class="panel"><h2>🩸 ${esc(R.title)}</h2><p>${esc(R.d)}</p><h4>Signs</h4><ul class="tight">${R.signs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
-      <div class="pearl"><b>Pearl.</b> ${esc(R.pearl)}</div>${markBtn("vascular", "retroperitoneal")}${quizBtn("vascular")}</div></div>`;
+    <text x="200" y="345" text-anchor="middle" class="t">Litres can collect before tamponade; FAST may miss it</text></svg></div>
+    <div class="panel"><h2>${esc(R.title)}</h2><p>${esc(R.d)}</p><h4>Signs</h4><ul class="tight">${R.signs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <div class="pearl"><b>Exam note.</b> ${esc(R.pearl)}</div>${markBtn("vascular", "retroperitoneal")}${quizBtn("vascular")}</div></div>`;
   bindMarks();
 }
 function vIschemia() {
@@ -694,8 +721,8 @@ function vIschemia() {
 }
 function vCompression() {
   $("#vasc-body").innerHTML = `<div class="split">
-    <div class="stage"><div class="stage-title"><h3>Compression points — click to control bleeding</h3></div><div id="comp-stage">${SVG.bodyMap()}</div></div>
-    <div class="panel" id="comp-info"><h2>🛑 Haemorrhage control</h2><p class="hint">Click a point: where to press and what bone to compress against.</p><div id="comp-list"></div>${markBtn("vascular", "compression")}${quizBtn("vascular")}</div></div>`;
+    <div class="stage"><div class="stage-title"><h3>Compression points for bleeding control (tap a point)</h3></div><div id="comp-stage">${SVG.bodyMap()}</div></div>
+    <div class="panel" id="comp-info"><h2>Haemorrhage control</h2><p class="hint">Tap a point to see where to press and which bone to press against.</p><div id="comp-list"></div>${markBtn("vascular", "compression")}${quizBtn("vascular")}</div></div>`;
   const g = $("#body-points"); g.innerHTML = D.PULSE_POINTS.map(p => `<g class="pt" data-pt="${p.id}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="10"/><circle class="core" cx="${p.x}" cy="${p.y}" r="5.5"/></g>`).join("");
   $("#comp-list").innerHTML = D.PULSE_POINTS.map(p => `<details class="acc" data-cacc="${p.id}"><summary>${esc(p.name)}</summary><div class="acc-body"><b>Where:</b> ${esc(p.where)}<br><b>Against:</b> ${esc(p.against)}<br><span class="muted">${esc(p.note)}</span></div></details>`).join("");
   $$("#comp-stage .pt").forEach(el => el.onclick = () => { $$("#comp-stage .pt").forEach(x => x.classList.remove("active")); el.classList.add("active"); const a = $(`[data-cacc="${el.dataset.pt}"]`, view); if (a) { a.open = true; a.scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
@@ -715,17 +742,17 @@ function weakTopicsHtml() {
 /* ================= MODULE: QUIZ ================= */
 let quiz = null;
 function renderQuiz(tag) {
-  setCrumb("Quiz Mode");
+  setCrumb("Quiz");
   if (quiz && quiz.active) return renderQuizQuestion();
   const tags = D.QUIZ_TAGS;
   const sel = tag || "all";
   view.innerHTML = `<div class="quiz-wrap">
-    ${pageHead("Quiz mode", "Test yourself", "Instant feedback with explanations. Scores are saved locally. Pick a topic or go mixed.")}
+    ${pageHead("", "Quiz", "Each answer is explained straight away. Scores are saved on this device. Pick a topic or take a mixed set.")}
     <div class="quiz-card">
-      <div class="chip-row">${tags.map(t => `<button class="chip ${t.id === sel ? "active" : ""}" data-qtag="${t.id}">${t.icon} ${t.name}</button>`).join("")}</div>
+      <div class="chip-row">${tags.map(t => `<button class="chip ${t.id === sel ? "active" : ""}" data-qtag="${t.id}">${t.name}</button>`).join("")}</div>
       <div class="stat-row"><div class="stat"><div class="v">${QS().best}%</div><div class="l">Best score</div></div><div class="stat"><div class="v">${QS().sessions}</div><div class="l">Sessions</div></div><div class="stat"><div class="v">${D.QUESTIONS.filter(q => sel === "all" || q.tag === sel).length}</div><div class="l">Available questions</div></div></div>
       <button class="btn accent" id="quiz-start" style="width:100%;justify-content:center;padding:13px">Start 10-question session</button>
-      <button class="btn" id="quiz-weak" style="width:100%;justify-content:center;padding:13px;margin-top:10px">🔁 Review weak spots${dueCount() ? ` · ${dueCount()} due` : ""}</button>
+      <button class="btn" id="quiz-weak" style="width:100%;justify-content:center;padding:13px;margin-top:10px">Review weak topics${dueCount() ? ` · ${dueCount()} due` : ""}</button>
       <p class="small muted" style="margin-top:6px;text-align:center">Mixes your most-missed and overdue questions with ones you haven't seen yet.</p>
       ${QS().last ? `<p class="small muted" style="margin-top:12px;text-align:center">Last session: ${QS().last.score}% on ${QS().last.tag}</p>` : ""}
     </div>
@@ -750,7 +777,7 @@ function renderQuizQuestion() {
     <div class="quiz-stem">${esc(q.stem)}</div>
     <div id="quiz-opts">${q.opts.map((o, i) => `<button class="quiz-opt" data-opt="${i}"><span class="opt-key">${keys[i]}</span>${esc(o)}</button>`).join("")}</div>
     <div id="quiz-explain"></div>
-    <div class="quiz-foot"><button class="btn ghost small" id="quiz-quit">Quit</button><button class="btn accent hidden" id="quiz-next">Next →</button></div>
+    <div class="quiz-foot"><button class="btn ghost small" id="quiz-quit">Quit</button><button class="btn accent hidden" id="quiz-next">Next</button></div>
   </div></div>`;
   $("#quiz-quit").onclick = () => { quiz = null; renderQuiz(); };
   $$("#quiz-opts .quiz-opt").forEach(b => b.onclick = () => answerQuiz(+b.dataset.opt));
@@ -766,21 +793,21 @@ function answerQuiz(choice) {
     if (i === q.a) b.classList.add("correct");
     else if (i === choice) b.classList.add("wrong");
   });
-  $("#quiz-explain").innerHTML = `<div class="quiz-explain"><b>${correct ? "✓ Correct." : "✗ Not quite."}</b> ${esc(q.explain)}</div>`;
+  $("#quiz-explain").innerHTML = `<div class="quiz-explain"><b>${correct ? "Correct." : "Not quite."}</b> ${esc(q.explain)}</div>`;
   const next = $("#quiz-next"); next.classList.remove("hidden");
-  next.textContent = quiz.i + 1 >= quiz.pool.length ? "See results →" : "Next →";
+  next.textContent = quiz.i + 1 >= quiz.pool.length ? "See results" : "Next";
   next.onclick = () => { quiz.i++; if (quiz.i >= quiz.pool.length) finishQuiz(); else renderQuizQuestion(); };
 }
 function finishQuiz() {
   const pct = Math.round(quiz.score / quiz.pool.length * 100);
   QS().sessions++; QS().best = Math.max(QS().best, pct);
   QS().last = { score: pct, tag: quiz.tag === "weak" ? "weak spots" : quiz.tag }; save(); refreshProgress();
-  const review = quiz.answers.map(a => `<div class="review-item"><div class="q">${esc(a.q.stem)}</div><div class="${a.correct ? "a" : "w"}">${a.correct ? "✓ " + esc(a.q.opts[a.q.a]) : "✗ You: " + esc(a.q.opts[a.choice]) + " · Correct: " + esc(a.q.opts[a.q.a])}</div></div>`).join("");
+  const review = quiz.answers.map(a => `<div class="review-item"><div class="q">${esc(a.q.stem)}</div><div class="${a.correct ? "a" : "w"}">${a.correct ? esc(a.q.opts[a.q.a]) : "You: " + esc(a.q.opts[a.choice]) + " · Correct: " + esc(a.q.opts[a.q.a])}</div></div>`).join("");
   view.innerHTML = `<div class="quiz-wrap"><div class="quiz-card">
     <div class="score-big">${pct}%</div>
-    <p style="text-align:center;color:var(--muted)">${quiz.score} / ${quiz.pool.length} correct · ${pct >= 80 ? "Excellent — exam ready! 🎉" : pct >= 60 ? "Solid — review the misses below." : "Keep going — revisit the modules and retry."}</p>
+    <p style="text-align:center;color:var(--muted)">${quiz.score} / ${quiz.pool.length} correct · ${pct >= 80 ? "Well done." : pct >= 60 ? "Good. Go over the ones you missed below." : "Keep going: go back over the modules and retry."}</p>
     <div class="quiz-foot" style="justify-content:center;gap:10px"><button class="btn accent" id="quiz-again">Retry new session</button><button class="btn" id="quiz-home">Back to topics</button></div>
-    <h4 style="margin:20px 0 8px;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:1.5px">Review</h4>${review}
+    <h4 class="sec-h">Review</h4>${review}
   </div></div>`;
   $("#quiz-again").onclick = () => startQuiz(quiz.tag);
   $("#quiz-home").onclick = () => { quiz = null; renderQuiz(); };
@@ -790,7 +817,7 @@ function finishQuiz() {
 /* ================= 3D QUIZ ================= */
 const q3 = { mode: "find", layers: ["bone"], weak: true };
 let quiz3d = null;
-const Q3_MODES = [{ id: "find", name: "Find it", icon: "👆" }, { id: "name", name: "Name it", icon: "🏷" }, { id: "mixed", name: "Mixed", icon: "🔀" }];
+const Q3_MODES = [{ id: "find", name: "Find it", icon: "" }, { id: "name", name: "Name it", icon: "" }, { id: "mixed", name: "Mixed", icon: "" }];
 const layerCount = id => (D.STRUCTURES_3D || []).filter(s => s.layer === id).length;
 const nameable = layer => layerCount(layer) >= 4;          // "Name it" needs 3 believable wrong options from the same layer
 const kbStr = kb => kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
@@ -806,9 +833,9 @@ function quiz3dSetupHtml() {
   if (!D.STRUCTURES_3D) return "";
   const q = QS3();
   return `<div class="quiz-card mt q3d-setup" id="q3d-setup">
-    <h3 class="q3d-h">🧊 3D quiz</h3>
+    <h3 class="q3d-h">3D quiz</h3>
     <p class="small muted">Find structures on the real 3D model, or name the highlighted one.</p>
-    <div class="chip-row">${Q3_MODES.map(m => `<button class="chip ${m.id === q3.mode ? "active" : ""}" data-q3mode="${m.id}">${m.icon} ${m.name}</button>`).join("")}</div>
+    <div class="chip-row">${Q3_MODES.map(m => `<button class="chip ${m.id === q3.mode ? "active" : ""}" data-q3mode="${m.id}">${m.name}</button>`).join("")}</div>
     <div class="q3d-layers">${D.LAYERS_3D.map(L => {
       const n = layerCount(L.id), off = !n;
       return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only")}</small></label>`;
@@ -826,7 +853,7 @@ function bindQuiz3dSetup() {
     if (!btn) return;
     btn.disabled = !c.length;
     const kb = await q3DownloadKB(); const info = $("#q3-info"); if (!info) return;
-    info.textContent = !c.length ? (q3.layers.length ? "No questions for this mode with these layers — vessels only work with “Find it”." : "Pick at least one layer.")
+    info.textContent = !c.length ? (q3.layers.length ? "No questions for this mode with these layers. Vessels only work with “Find it”." : "Pick at least one layer.")
       : `${c.length} questions available${due ? ` · ${due} due` : ""} · models ${kbStr(kb.total)}${kb.todo ? `, ${kbStr(kb.todo)} still to download` : ", all saved on this device"}`;
   };
   $$("[data-q3mode]", box).forEach(b => b.onclick = () => { q3.mode = b.dataset.q3mode; $$("[data-q3mode]", box).forEach(x => x.classList.toggle("active", x === b)); refresh(); });
@@ -838,7 +865,7 @@ function bindQuiz3dSetup() {
 async function startQuiz3d() {
   const cands = q3Candidates(); if (!cands.length) return;
   const kb = await q3DownloadKB();
-  if (kb.todo > 10 * 1024 && !confirm(`This quiz downloads about ${kbStr(kb.todo)} of 3D models (only once — they're saved on this device afterwards). Continue?`)) return;
+  if (kb.todo > 10 * 1024 && !confirm(`This quiz downloads about ${kbStr(kb.todo)} of 3D models. They download once and are then saved on this device. Continue?`)) return;
   const qs = q3.weak ? weakPool(10, cands) : shuffle(cands).slice(0, 10);
   quiz3d = { qs, i: 0, score: 0, answers: [], layers: q3.layers.slice(), answered: false, peel: false, ctl: null };
   setCrumb("Quiz Mode", "3D");
@@ -847,12 +874,12 @@ async function startQuiz3d() {
     <div class="bar" style="margin-bottom:12px"><div id="q3-bar" style="width:0%"></div></div>
     <div class="quiz-stem" id="q3-stem">Getting the 3D model ready…</div>
     <div id="q3d-root"></div>
-    <div class="q3d-tools hidden" id="q3-tools"><button class="btn ghost small" id="q3-peel" title="While on, taps hide a structure so you can reach deeper ones">🧅 Peel: off</button><button class="btn ghost small" id="q3-unhide">Unhide all</button></div>
+    <div class="q3d-tools hidden" id="q3-tools"><button class="btn ghost small" id="q3-peel" title="While on, taps hide a structure so you can reach deeper ones">Peel: off</button><button class="btn ghost small" id="q3-unhide">Unhide all</button></div>
     <div id="q3-opts"></div><div id="quiz-explain"></div>
-    <div class="quiz-foot"><button class="btn ghost small" id="q3-quit">Quit</button><button class="btn accent hidden" id="q3-next">Next →</button></div>
+    <div class="quiz-foot"><button class="btn ghost small" id="q3-quit">Quit</button><button class="btn accent hidden" id="q3-next">Next</button></div>
   </div></div>`;
   $("#q3-quit").onclick = () => { if (unmount3d) { unmount3d(); unmount3d = null; } quiz3d = null; renderQuiz(); };
-  $("#q3-peel").onclick = () => { quiz3d.peel = !quiz3d.peel; $("#q3-peel").textContent = "🧅 Peel: " + (quiz3d.peel ? "on" : "off"); $("#q3-peel").classList.toggle("active", quiz3d.peel); };
+  $("#q3-peel").onclick = () => { quiz3d.peel = !quiz3d.peel; $("#q3-peel").textContent = "Peel: " + (quiz3d.peel ? "on" : "off"); $("#q3-peel").classList.toggle("active", quiz3d.peel); };
   $("#q3-unhide").onclick = () => quiz3d.ctl && quiz3d.ctl.unhideAll();
   const session = quiz3d;
   let m;
@@ -879,7 +906,7 @@ function q3Show() {
   $("#q3-score").textContent = "Score: " + z.score;
   $("#q3-bar").style.width = (z.i / z.qs.length * 100) + "%";
   $("#quiz-explain").innerHTML = ""; $("#q3-next").classList.add("hidden");
-  $("#q3-peel").textContent = "🧅 Peel: off"; $("#q3-peel").classList.remove("active");
+  $("#q3-peel").textContent = "Peel: off"; $("#q3-peel").classList.remove("active");
   if (q.tag === "3d-find") {
     $("#q3-stem").innerHTML = `Tap the <b>${esc(s.name)}</b> on the model.`;
     $("#q3-tools").classList.remove("hidden");
@@ -922,11 +949,11 @@ function q3Answer(choice) {
   }
   $("#q3-tools").classList.add("hidden");
   const picked = choice ? s3(choice) : null;
-  $("#quiz-explain").innerHTML = `<div class="quiz-explain"><b>${correct ? "✓ Correct." : "✗ Not quite."}</b> ${correct ? `That's the ${esc(s.name)}.` : `${picked ? `That was the ${esc(picked.name)}. ` : ""}The ${q.tag === "3d-find" ? "pulsing" : "highlighted"} structure is the <b>${esc(s.name)}</b>.`}
-    <a href="#" id="q3-study">Study this →</a></div>`;
+  $("#quiz-explain").innerHTML = `<div class="quiz-explain"><b>${correct ? "Correct." : "Not quite."}</b> ${correct ? `That's the ${esc(s.name)}.` : `${picked ? `That was the ${esc(picked.name)}. ` : ""}The ${q.tag === "3d-find" ? "pulsing" : "highlighted"} structure is the <b>${esc(s.name)}</b>.`}
+    <a href="#" id="q3-study">Study this topic</a></div>`;
   $("#q3-study").onclick = e => { e.preventDefault(); if (unmount3d) { unmount3d(); unmount3d = null; } quiz3d = null; goTopic(s.link.module, s.link.topic); };
   const next = $("#q3-next"); next.classList.remove("hidden");
-  next.textContent = z.i + 1 >= z.qs.length ? "See results →" : "Next →";
+  next.textContent = z.i + 1 >= z.qs.length ? "See results" : "Next";
   next.onclick = () => { z.i++; if (z.i >= z.qs.length) q3Finish(); else q3Show(); };
 }
 function q3Finish() {
@@ -935,12 +962,12 @@ function q3Finish() {
   QS3().sessions++; QS3().best = Math.max(QS3().best, pct);
   QS3().last = { score: pct, mode: q3.mode, layers: z.layers }; save();
   const review = z.answers.map(a => { const s = s3(a.q.sid), c = a.choice ? s3(a.choice) : null;
-    return `<div class="review-item"><div class="q">${a.q.tag === "3d-find" ? "Find" : "Name"}: ${esc(s.name)}</div><div class="${a.correct ? "a" : "w"}">${a.correct ? "✓ Correct" : "✗ You: " + esc(c ? c.name : "—") + " · Correct: " + esc(s.name)}</div></div>`; }).join("");
+    return `<div class="review-item"><div class="q">${a.q.tag === "3d-find" ? "Find" : "Name"}: ${esc(s.name)}</div><div class="${a.correct ? "a" : "w"}">${a.correct ? "Correct" : "You: " + esc(c ? c.name : "—") + " · Correct: " + esc(s.name)}</div></div>`; }).join("");
   view.innerHTML = `<div class="quiz-wrap"><div class="quiz-card">
     <div class="score-big">${pct}%</div>
-    <p style="text-align:center;color:var(--muted)">${z.score} / ${z.qs.length} correct in 3D · ${pct >= 80 ? "Excellent — you know your way around the model! 🎉" : pct >= 60 ? "Solid — review the misses below." : "Keep going — explore the 3D atlas and retry."}</p>
+    <p style="text-align:center;color:var(--muted)">${z.score} / ${z.qs.length} correct in 3D · ${pct >= 80 ? "Well done." : pct >= 60 ? "Good. Go over the misses below." : "Keep going: look around the 3D atlas and try again."}</p>
     <div class="quiz-foot" style="justify-content:center;gap:10px"><button class="btn accent" id="q3-again">Retry new session</button><button class="btn" id="q3-home">Back to quiz</button></div>
-    <h4 style="margin:20px 0 8px;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:1.5px">Review</h4>${review}
+    <h4 class="sec-h">Review</h4>${review}
   </div></div>`;
   quiz3d = null;
   $("#q3-again").onclick = startQuiz3d;
@@ -1063,7 +1090,7 @@ function renderAbout() {
 function render3d(arg) {
   const R = REGIONS[region];
   setCrumb("3D Atlas", R.short);
-  view.innerHTML = pageHead("3D atlas · BodyParts3D", R.name + " 3D Atlas", `Rotate a real 3D model of the right ${R.short}. Bones load first; switch on more layers below — each layer downloads once, then stays on this device. Only ${R.short} structures are loaded.`) + `<div id="v3d-root"><div class="stage"><p class="muted">Loading…</p></div></div>`;
+  view.innerHTML = pageHead("", R.name + ": 3D atlas", `A model of the right ${R.short} you can rotate. Bones load first. Switch on more layers below; each one downloads once and then stays on this device. Only ${R.short} structures are loaded.`) + `<div id="v3d-root"><div class="stage"><p class="muted">Loading…</p></div></div>`;
   const seq = ++load3dSeq;
   (D.STRUCTURES_3D ? Promise.resolve() : loadScript("js/data-3d.js"))
     .then(() => import(new URL("js/viewer3d.js", document.baseURI).href))
@@ -1075,7 +1102,7 @@ function render3d(arg) {
         focus = focusFromArg(arg);
         if (focus) { save(); refreshProgress(); toast("Switched to " + REGIONS[region].short); render3d(arg); return; }
         applyRegion(was);
-        toast("Nothing to show in 3D for that link — showing the full model");
+        toast("Nothing in 3D for that link, so here is the whole model");
       }
       unmount3d = m.mount($("#v3d-root"), { D, esc, goTopic, moduleName: id => (MODULES.find(x => x.id === id) || { name: id }).name }, focus);
     })
@@ -1109,6 +1136,9 @@ function route() {
     default: renderHome();
   }
 }
+let figQueued = false; // caption diagrams after any render, including partial re-renders
+new MutationObserver(() => { if (figQueued) return; figQueued = true; requestAnimationFrame(() => { figQueued = false; figures(); }); })
+  .observe(view, { childList: true, subtree: true });
 function buildNav() {
   $("#nav").innerHTML = MODULES.map(m => `<div class="nav-item${m.num ? "" : " nav-extra"}" data-nav="${m.id}"><span class="n-num">${m.num ? +m.num : ""}</span>${m.name}</div>`).join("");
   $$(".nav-item").forEach(n => n.onclick = () => location.hash = "#/" + n.dataset.nav);

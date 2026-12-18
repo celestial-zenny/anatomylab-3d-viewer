@@ -14,17 +14,17 @@ S.plexus = function () {
 
   let out = `<svg viewBox="0 0 940 560" xmlns="http://www.w3.org/2000/svg" id="plexus-svg">
   <style>
-    .edge{fill:none;stroke:#caa53d;stroke-width:6;stroke-linecap:round;opacity:.9}
+    .edge{fill:none;stroke:var(--nerve);stroke-width:6;stroke-linecap:round;opacity:.9}
     .edge-hit{fill:none;stroke:transparent;stroke-width:30;stroke-linecap:round}
-    .pnode{fill:#14203a;stroke:#e3b341;stroke-width:1.6}
-    .ptxt{fill:#fbbf24;font-size:13px;font-weight:700}
-    .psub{fill:#93a5c4;font-size:8.5px}
-    .pdiv.ant{fill:#e8c15a}.pdiv.post{fill:#9a7b24}
-    .colhead{fill:#5f7396;font-size:11px;font-weight:700;letter-spacing:2px}
-    .minor{fill:none;stroke:#8a6a1a;stroke-width:2.5;stroke-dasharray:4 3;opacity:.8}
-    .seg.lesion-site .edge{stroke:#f87171}
-    .seg.lesion-site .pnode{stroke:#f87171;stroke-width:2.5}
-    .seg.affected .edge{stroke:#f0908a}
+    .pnode{fill:var(--sv-fill);stroke:var(--nerve);stroke-width:1.6}
+    .ptxt{fill:var(--nerve);font-size:13px;font-weight:700}
+    .psub{fill:var(--muted);font-size:8.5px}
+    .pdiv.ant{fill:var(--nerve)}.pdiv.post{fill:var(--nerve-d)}
+    .colhead{fill:var(--faint);font-size:11px;font-weight:700;letter-spacing:2px}
+    .minor{fill:none;stroke:var(--nerve-d);stroke-width:2.5;stroke-dasharray:4 3;opacity:.8}
+    .seg.lesion-site .edge{stroke:var(--artery)}
+    .seg.lesion-site .pnode{stroke:var(--artery);stroke-width:2.5}
+    .seg.affected .edge{stroke:var(--artery)}
   </style>
   <text x="70" y="30" text-anchor="middle" class="colhead">ROOTS</text>
   <text x="270" y="30" text-anchor="middle" class="colhead">TRUNKS</text>
@@ -58,7 +58,7 @@ S.plexus = function () {
   out += `<g class="seg hit" data-seg="br-longthoracic">
     <path d="M36,108 L22,112 M36,188 L22,190 M36,268 L22,268 M22,112 L22,478" class="minor"/>
     <path d="M36,108 L22,112 M36,188 L22,190 M36,268 L22,268 M22,112 L22,478" class="edge-hit"/>
-    <path d="M17,470 L22,482 L27,470" fill="none" stroke="#8a6a1a" stroke-width="2.5"/>
+    <path d="M17,470 L22,482 L27,470" fill="none" stroke="var(--nerve-d)" stroke-width="2.5"/>
     <text x="34" y="500" class="lbl-s">Long thoracic n. (C5–7) → serratus anterior</text></g>`;
   out += `<path d="M104,88 C140,76 152,66 178,58" class="minor"/><text x="182" y="56" class="lbl-xs">Dorsal scapular n. (C5)</text>`;
   out += `<path d="M244,122 C240,104 238,96 236,86" class="minor"/><text x="230" y="94" text-anchor="end" class="lbl-xs">N. to subclavius</text>`;
@@ -118,11 +118,11 @@ S.sensoryMaps = function () {
     zone("n-badge", "M175,78 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0", "badge", 0, 0);
   return `<svg viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg" id="sensory-svg">
   <style>
-    .sil{fill:#1a2740;stroke:#3a4f78;stroke-width:2}
-    .zone{fill:rgba(255,255,255,.025);stroke:rgba(255,255,255,.09);stroke-width:1;stroke-dasharray:3 3;transition:fill .3s}
-    .zone-lbl{fill:#ffd9d9;font-size:9.5px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+    .sil{fill:var(--sv-fill);stroke:var(--sv-line);stroke-width:2}
+    .zone{fill:var(--sv-tint2);stroke:var(--sv-tint);stroke-width:1;stroke-dasharray:3 3;transition:fill .3s}
+    .zone-lbl{fill:var(--red);font-size:9.5px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
     .zone-lbl.show{opacity:1}
-    .orient{fill:#5f7396;font-size:10px;letter-spacing:1px}
+    .orient{fill:var(--faint);font-size:10px;letter-spacing:1px}
   </style>
   <defs><clipPath id="clipArm"><path d="${outline}"/></clipPath></defs>
   <text x="150" y="20" text-anchor="middle" class="orient">ANTERIOR (right limb)</text>
@@ -174,9 +174,9 @@ S.handMaps = function () {
     </g>`;
   return `<svg viewBox="0 0 600 420" xmlns="http://www.w3.org/2000/svg" id="hand-svg">
   <style>
-    .hzone{fill:#1a2740;stroke:#3a4f78;stroke-width:1.6;transition:fill .3s;stroke-linejoin:round}
-    .orient{fill:#5f7396;font-size:10px;letter-spacing:1px}
-    .htxt{fill:#7d90b2;font-size:9px}
+    .hzone{fill:var(--sv-fill);stroke:var(--sv-line);stroke-width:1.6;transition:fill .3s;stroke-linejoin:round}
+    .orient{fill:var(--faint);font-size:10px;letter-spacing:1px}
+    .htxt{fill:var(--faint);font-size:9px}
   </style>
   <text x="160" y="24" text-anchor="middle" class="orient">PALMAR (right hand)</text>
   <text x="460" y="24" text-anchor="middle" class="orient">DORSAL (right hand)</text>
@@ -192,13 +192,13 @@ S.handMaps = function () {
 /* ---------- Deformity illustrations ---------- */
 S.deformity = function (id) {
   const wrap = (inner) => `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" class="deform-svg">
-  <style>.ln{fill:none;stroke:#c9d5ec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-  .ln2{fill:none;stroke:#7d90b2;stroke-width:2;stroke-linecap:round}
-  .dash{fill:none;stroke:#5f7396;stroke-width:2;stroke-dasharray:5 4}
-  .acc{fill:none;stroke:#f87171;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-  .acc2{fill:none;stroke:#f87171;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-  .joint{fill:#f87171}.dlbl{fill:#93a5c4;font-size:9.5px}.dlblr{fill:#f87171;font-size:9.5px;font-weight:700}
-  .lead{stroke:#5f7396;stroke-width:1;fill:none}</style>${inner}</svg>`;
+  <style>.ln{fill:none;stroke:var(--text2);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .ln2{fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round}
+  .dash{fill:none;stroke:var(--faint);stroke-width:2;stroke-dasharray:5 4}
+  .acc{fill:none;stroke:var(--artery);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+  .acc2{fill:none;stroke:var(--artery);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .joint{fill:var(--artery)}.dlbl{fill:var(--muted);font-size:9.5px}.dlblr{fill:var(--artery);font-size:9.5px;font-weight:700}
+  .lead{stroke:var(--faint);stroke-width:1;fill:none}</style>${inner}</svg>`;
   const D = {
     "waiters-tip": wrap(`
       <circle cx="66" cy="28" r="13" class="ln2"/><path d="M66,41 L66,150" class="ln2"/>
@@ -272,7 +272,7 @@ S.deformity = function (id) {
       <path d="M160,18 L160,168" class="ln2"/>
       <path d="M84,50 L128,58 L120,120 L88,104 Z" class="ln"/>
       <path d="M196,58 L240,50 L236,104 L204,120 Z" class="ln"/>
-      <path d="M196,58 L204,120 L188,110 L186,66 Z" fill="#f87171" opacity=".28"/>
+      <path d="M196,58 L204,120 L188,110 L186,66 Z" fill="var(--artery)" opacity=".28"/>
       <path d="M196,58 L204,120" class="acc"/>
       <path d="M240,50 L252,44" class="lead"/>
       <text x="160" y="150" text-anchor="middle" class="dlblr">medial border lifts off thorax (wall-push)</text>
@@ -292,10 +292,10 @@ S.deformity = function (id) {
       <ellipse cx="160" cy="92" rx="66" ry="80" class="ln2"/>
       <path d="M116,78 C124,70 140,70 148,78" class="ln"/>
       <path d="M116,78 C124,86 140,86 148,78" class="ln"/>
-      <circle cx="132" cy="78" r="7" class="ln"/><circle cx="132" cy="78" r="2.5" fill="#c9d5ec"/>
+      <circle cx="132" cy="78" r="7" class="ln"/><circle cx="132" cy="78" r="2.5" fill="var(--text2)"/>
       <path d="M172,74 C180,68 196,68 204,74" class="acc"/>
       <path d="M172,74 C180,78 196,78 204,74" class="acc"/>
-      <circle cx="188" cy="74" r="5" class="acc"/><circle cx="188" cy="74" r="1.4" fill="#f87171"/>
+      <circle cx="188" cy="74" r="5" class="acc"/><circle cx="188" cy="74" r="1.4" fill="var(--artery)"/>
       <path d="M160,92 L156,116 L166,118" class="ln2"/>
       <path d="M138,142 C150,150 170,150 182,142" class="ln2"/>
       <path d="M188,68 L200,52 L212,52" class="lead"/><text x="216" y="55" class="dlblr">ptosis + miosis</text>
