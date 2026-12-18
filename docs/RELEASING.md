@@ -67,21 +67,15 @@ Delete `keystore.b64`, and the `.jks` file if it's on a shared machine (after yo
 
 ## Publishing a version
 
-```bash
-git tag v1.0.0
-```
-
-```bash
-git push origin v1.0.0
-```
+Change the version number in `js/version.js` (for example `"1.0.0"` to `"1.0.1"`) and push it to `main`. You can do this on github.com: open the file, click the pencil icon, change the number and click **Commit changes**. (Pushing a tag such as `v1.0.1` also works.)
 
 The workflow then:
 
 1. copies the website, fonts, 3D models and three.js into the app, so it needs no network at all;
-2. builds a release APK signed with your key, with version name `1.0.0` and version code `10000` (from the tag);
+2. builds a release APK signed with your key, with version name `1.0.0` and version code `10000` (from `js/version.js`);
 3. creates the GitHub Release **v1.0.0** with `AnatomyLab.apk`, `AnatomyLab-1.0.0.apk` and `SHA256SUMS.txt`.
 
-The README's download link points at `releases/latest/download/AnatomyLab.apk`, so it always gets the newest release. Each new tag must be a higher version (v1.0.1, v1.1.0, ...).
+The README's download link points at `releases/latest/download/AnatomyLab.apk`, so it always gets the newest release. Each new version must be higher (1.0.1, 1.1.0, ...). Pushing a version that is already released does nothing.
 
 To try a build without publishing, open **Actions > Android app > Run workflow**. The APK is kept as a downloadable artifact for 7 days. Without the secrets it is unsigned and won't install.
 
