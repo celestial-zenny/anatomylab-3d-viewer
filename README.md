@@ -41,7 +41,7 @@ After installing, you can turn **Allow from this source** off again. It is only 
 
 There is no iPhone app, but the website works the same way and can live on your home screen:
 
-1. Open the website in **Safari**: **WEBSITE ADDRESS GOES HERE**
+1. Open the website in **Safari**: **[thistomy.vercel.app](https://thistomy.vercel.app/)**
 2. Tap the **Share** button (the square with an arrow pointing up).
 3. Scroll down and tap **Add to Home Screen**, then **Add**.
 4. Open AnatomyLab from your home screen. Visit each part once while you have internet (including the 3D atlas) and it will then work offline too.
