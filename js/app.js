@@ -136,7 +136,7 @@ const MODULES = [
   { id: "lesions", num: "07", ico: "🎯", name: "Nerve Lesion Simulator" },
   { id: "vascular", num: "08", ico: "🚨", name: "Vascular Injury & Bleeding" },
   { id: "3d", ico: "🧊", name: "3D Atlas" },
-  { id: "quiz", ico: "📝", name: "Quiz Mode" }
+  { id: "quiz", ico: "📝", name: "Quiz" }
 ];
 let TOPICS = {};
 const buildTopics = () => ({
@@ -170,23 +170,61 @@ function toast(msg) {
 }
 function markBtn(module, topic) {
   const k = module + ":" + topic, done = isStudied(k);
-  return `<button class="btn mark-btn ${done ? "done" : ""}" data-mark="${k}">${done ? "✓ Mastered — tap to unmark" : "Mark as mastered"}</button>`;
+  return `<button class="btn mark-btn ${done ? "done" : ""}" data-mark="${k}">${done ? "Studied (tap to undo)" : "Mark as studied"}</button>`;
 }
-function quizBtn(tag) { return `<button class="btn ghost small" data-quiztag="${tag}" style="margin-top:8px;width:100%">📝 Quiz this topic</button>`; }
-function clinicalBoxes(arr) { return (arr || []).map(c => `<div class="clinical-box"><div class="cb-title">⚕ ${esc(c.t)}</div>${c.d}</div>`).join(""); }
-function pearlBox(p) { return p ? `<div class="pearl"><b>High-yield pearl.</b> ${p}</div>` : ""; }
+function quizBtn(tag) { return `<button class="btn ghost small" data-quiztag="${tag}" style="margin-top:8px;width:100%">Quiz on this topic</button>`; }
+function clinicalBoxes(arr) { return (arr || []).map(c => `<div class="clinical-box"><div class="cb-title">${esc(c.t)}</div>${c.d}</div>`).join(""); }
+function pearlBox(p) { return p ? `<div class="pearl"><b>Exam note.</b> ${p}</div>` : ""; }
 function tags(list) { return `<div class="tag-list">${list.map(t => `<span class="tag ${t.type || ""}">${esc(t.name || t)}</span>`).join("")}</div>`; }
 function kv(rows) { return `<table class="kv">${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join("")}</table>`; }
-function chips(items, active, attr) { return `<div class="chip-row">${items.map(i => `<button class="chip ${i.id === active ? "active" : ""}" data-${attr}="${i.id}">${i.icon ? i.icon + " " : ""}${esc(i.name)}</button>`).join("")}</div>`; }
+function chips(items, active, attr) { return `<div class="chip-row">${items.map(i => `<button class="chip ${i.id === active ? "active" : ""}" data-${attr}="${i.id}">${esc(i.name)}</button>`).join("")}</div>`; }
 function wide(svg) { return `<div class="scroll-x">${svg}</div>`; }
 /* "View in 3D": only shown when the topic names at least one 3D structure */
 function view3dBtn(mod, topic) {
   const f = focusFor(mod, topic);
-  return f && f.ids.length ? `<a class="btn ghost small view3d" href="#/3d/${mod}.${topic}">🧊 View in 3D</a>` : "";
+  return f && f.ids.length ? `<a class="btn ghost small view3d" href="#/3d/${mod}.${topic}">View in 3D</a>` : "";
 }
-function pageHead(kicker, title, lede) { return `<div class="page-head"><div class="kicker">${kicker}</div><h1>${title}</h1><p class="lede">${lede}</p></div>`; }
+function pageHead(kicker, title, lede) { return `<div class="page-head"><h1>${title}</h1><p class="lede">${lede}</p></div>`; } // kicker kept in calls, no longer shown
+/* Atlas plate: wraps a diagram as a numbered figure. Labels inside a structure become numbered
+   callouts with leader lines, listed in a key under the figure. */
+function plate(svg, fig, caption) {
+  return `<figure class="plate" data-fig="${fig}">${svg}<figcaption><b>Fig. ${fig}</b> ${caption}</figcaption><ol class="plate-key"></ol></figure>`;
+}
+function platify(root) {
+  $$("figure.plate", root).forEach(fig => {
+    const svg = fig.querySelector("svg"), key = fig.querySelector(".plate-key"); if (!svg || !key) return;
+    const NS = "http://www.w3.org/2000/svg"; let n = 0; const items = [];
+    const ink = document.createElementNS(NS, "g"); ink.setAttribute("class", "plate-ink");
+    svg.querySelectorAll("g.struct").forEach(g => {
+      const texts = [...g.querySelectorAll("text")].filter(t => !t.closest("g.struct") || t.closest("g.struct") === g);
+      if (!texts.length) return;
+      const label = texts.map(t => t.textContent.trim()).join(" ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
+      const tb = texts[0].getBBox();
+      texts.forEach(t => t.style.display = "none");
+      // nearest point on the structure's shapes to the label
+      let best = null;
+      g.querySelectorAll("path,line,circle,ellipse,rect,polygon,polyline").forEach(sh => {
+        if (sh.closest("text")) return;
+        const pts = [];
+        if (sh.getTotalLength) { try { const L = sh.getTotalLength(); for (let i = 0; i <= 24; i++) { const p = sh.getPointAtLength(L * i / 24); pts.push([p.x, p.y]); } } catch (e) {} }
+        if (!pts.length) { const b = sh.getBBox(); pts.push([b.x + b.width / 2, b.y + b.height / 2]); }
+        pts.forEach(([x, y]) => { const d = (x - tb.x) ** 2 + (y - tb.y) ** 2; if (!best || d < best.d) best = { x, y, d }; });
+      });
+      n++;
+      const r = Math.max(8, (svg.viewBox.baseVal.width || 700) * 0.017); // readable on a phone
+      const cx = tb.x + r, cy = tb.y + tb.height / 2;
+      const gg = document.createElementNS(NS, "g"); gg.setAttribute("class", "callout");
+      if (best && best.d > 400) gg.innerHTML = `<path d="M${cx},${cy} L${best.x},${best.y}" class="leader"/><circle cx="${best.x}" cy="${best.y}" r="1.8" class="leader-dot"/>`;
+      gg.innerHTML += `<circle cx="${cx}" cy="${cy}" r="${r}" class="num-bg"/><text x="${cx}" y="${cy + r * 0.45}" text-anchor="middle" class="num" style="font-size:${r * 1.25}px">${n}</text>`;
+      g.appendChild(gg);
+      items.push(label);
+    });
+    svg.appendChild(ink);
+    key.innerHTML = items.map(t => `<li>${esc(t)}</li>`).join("");
+  });
+}
 function bindMarks() {
-  $$("[data-mark]", view).forEach(b => b.onclick = () => { toggleStudied(b.dataset.mark); const m = b.dataset.mark; b.classList.toggle("done", isStudied(m)); b.textContent = isStudied(m) ? "✓ Mastered — tap to unmark" : "Mark as mastered"; toast(isStudied(m) ? "Marked as mastered ✓" : "Unmarked"); });
+  $$("[data-mark]", view).forEach(b => b.onclick = () => { toggleStudied(b.dataset.mark); const m = b.dataset.mark; b.classList.toggle("done", isStudied(m)); b.textContent = isStudied(m) ? "Studied (tap to undo)" : "Mark as studied"; toast(isStudied(m) ? "Marked as studied" : "Unmarked"); });
   $$("[data-quiztag]", view).forEach(b => b.onclick = () => { location.hash = "#/quiz/" + b.dataset.quiztag; });
 }
 function setCrumb(name, sub) { $("#crumb").innerHTML = esc(name) + (sub ? `<small>${esc(sub)}</small>` : ""); }
@@ -218,50 +256,38 @@ Object.assign(LESION_FX, D.LESION_FX_LL || {});
 
 /* ================= MODULE: HOME ================= */
 function renderHome() {
-  setCrumb("Home");
-  const pearl = D.PEARLS[new Date().getDate() % D.PEARLS.length];
+  setCrumb("Contents");
   const q = QS(), ll = region === "ll";
-  let cards = MODULES.filter(m => m.num).map(m => {
+  const rows = MODULES.filter(m => m.num).map(m => {
     const p = moduleProgress(m.id);
-    return `<div class="card module-card" data-nav="${m.id}">
-      <h3><span class="c-ico">${m.ico}</span>${m.name}</h3>
-      <p>${(ll && MODULE_BLURB_LL[m.id]) || MODULE_BLURB[m.id]}</p>
-      <div class="m-progress"><div class="bar"><div style="width:${p.pct}%"></div></div>
-      <div class="m-count">${p.done}/${p.total} topics mastered</div></div></div>`;
+    return `<li class="toc-row" data-nav="${m.id}"><span class="toc-num">${+m.num}</span>
+      <span class="toc-body"><a href="#/${m.id}" class="toc-title">${m.name}</a><span class="toc-desc">${(ll && MODULE_BLURB_LL[m.id]) || MODULE_BLURB[m.id]}</span></span>
+      <span class="toc-prog" title="${p.done} of ${p.total} topics studied">${p.done}/${p.total}</span></li>`;
   }).join("");
   view.innerHTML = `
-  <div class="hero">
-    <svg class="hero-deco" viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="none" stroke="#2dd4bf" stroke-width="1.5"/><path d="M60 140 L100 40 L140 140 M75 110 h50" fill="none" stroke="#2dd4bf" stroke-width="3"/></svg>
-    <div class="kicker">Interactive anatomy studio</div>
-    <h1>Learn anatomy by <em>doing</em>, not memorising.</h1>
-    <p>${ll ? "Eight linked modules built around the lower limb & lumbosacral plexus — trace nerves, reverse blood flow, simulate lesions, and test yourself." : "Eight linked modules built around the upper limb & brachial plexus — peel layers, trace nerves, reverse blood flow, simulate lesions, and test yourself."} Everything is clickable. <span class="muted">Switch region in the menu.</span></p>
-    <div class="hero-actions">
-      <button class="btn accent" data-nav="lesions">🎯 Try the lesion simulator</button>
-      <button class="btn" data-nav="3d">🧊 Explore the 3D atlas</button>
-      <button class="btn" data-nav="quiz">📝 Jump into a quiz</button>
-      <button class="btn ghost" data-nav="spaces">Start with spaces & fossae</button>
-    </div>
-  </div>
-  <div class="stat-row">
-    <div class="stat"><div class="v">${doneCount()}</div><div class="l">Topics mastered · ${REGIONS[region].short}</div></div>
-    <div class="stat"><div class="v">${q.best}%</div><div class="l">Best quiz score</div></div>
-    <div class="stat"><div class="v">${q.sessions}</div><div class="l">Quiz sessions</div></div>
-    <div class="stat"><div class="v">${D.QUESTIONS.length}</div><div class="l">Questions in bank</div></div>
-  </div>
-  <div class="pearl mb"><b>Pearl of the day.</b> ${pearl}</div>
-  ${weakTopicsHtml()}
-  <div class="grid c3">${cards}</div>`;
+  <div class="toc">
+    <h1>${REGIONS[region].name}</h1>
+    <p class="toc-intro">Study notes, diagrams and self-tests for the ${ll ? "lower limb and lumbosacral plexus" : "upper limb and brachial plexus"}. You can change region in the menu.</p>
+    <h2 class="toc-h">Contents</h2>
+    <ol class="toc-list">${rows}</ol>
+    <ul class="toc-extra">
+      <li data-nav="3d"><a href="#/3d">3D atlas</a><span class="toc-desc">A model of the ${REGIONS[region].short} you can rotate, layer by layer.</span></li>
+      <li data-nav="quiz"><a href="#/quiz">Quiz</a><span class="toc-desc">${D.QUESTIONS.length} questions.${q.sessions ? ` Best score so far ${q.best}%.` : ""}</span></li>
+    </ul>
+    <p class="toc-foot">${doneCount()} topics marked as studied in the ${REGIONS[region].short}.</p>
+    ${weakTopicsHtml()}
+  </div>`;
   const wb = $("#home-weak", view); if (wb) wb.onclick = () => { startQuiz("weak"); location.hash = "#/quiz"; };
-  $$("[data-nav]", view).forEach(c => c.onclick = () => location.hash = "#/" + c.dataset.nav);
+  $$("[data-nav]", view).forEach(c => c.onclick = e => { e.preventDefault(); location.hash = "#/" + c.dataset.nav; });
 }
 const MODULE_BLURB = {
-  spaces: "Axilla, quadrangular & triangular spaces, cubital & popliteal fossae — boundaries, contents, communications.",
+  spaces: "Axilla, quadrangular and triangular spaces, cubital and popliteal fossae: boundaries, contents and communications.",
   flow: "Scapular, elbow, knee, wrist & circle of Willis. Toggle occlusions and watch collaterals reverse.",
-  dissect: "Peel the axilla layer by layer, or slice arm/forearm/thigh/leg in three planes.",
-  nerves: "Trace any nerve root-to-target on the plexus, with motor, sensory & fascial context.",
+  dissect: "Take the axilla apart layer by layer, or cut the arm, forearm, thigh and leg in three planes.",
+  nerves: "Follow each nerve from its roots to its targets on the plexus, with motor, sensory and fascial notes.",
   clinical: "Fractures, dislocations, entrapments, compartment syndromes & procedural landmarks.",
   embryo: "Limb development, ossification, haematopoiesis, arch derivatives, shunts & anomalies.",
-  lesions: "Click a lesion site → see the deformity, paralysed muscles and sensory loss map.",
+  lesions: "Pick a lesion site to see the deformity, the paralysed muscles and the area of sensory loss.",
   vascular: "Epidural vs subdural vs SAH, Volkmann cascade, retroperitoneal bleeds & compression points."
 };
 
@@ -269,9 +295,9 @@ const MODULE_BLURB_LL = {
   spaces: "Femoral triangle, adductor canal, sciatic foramina, popliteal fossa & tarsal tunnel.",
   flow: "Cruciate, trochanteric, knee & plantar networks. Toggle occlusions and watch collaterals reverse.",
   dissect: "Slice the thigh and leg in three planes, compartment by compartment.",
-  nerves: "Trace any nerve root-to-target on the lumbosacral plexus, with motor & sensory fields.",
+  nerves: "Follow each nerve from its roots to its targets on the lumbosacral plexus, with motor and sensory fields.",
   clinical: "Hip fractures, knee & ankle injuries, hernias, veins, compartments & procedural landmarks.",
-  lesions: "Click a lesion site → see the gait or deformity, paralysed muscles and sensory loss map."
+  lesions: "Pick a lesion site to see the gait or deformity, the paralysed muscles and the area of sensory loss."
 };
 
 /* ================= MODULE: SPACES ================= */
@@ -282,24 +308,24 @@ function renderSpaces() {
   spaceSel = s.id;
   setCrumb("Spaces & Fossae", s.name);
   const hasRoof = s.id === "cubital" || s.id === "popliteal";
-  view.innerHTML = pageHead("Module 01 · Anatomical spaces", "Spaces & Fossae", "Treat each space as its own topic: boundaries, roof/floor, contents and communications — then link it to the clinic.") +
+  view.innerHTML = pageHead("", "Spaces & Fossae", "Each space is a topic of its own: its boundaries, roof and floor, contents and communications, and why they matter clinically.") +
     chips(D.SPACES, spaceSel, "space") +
     `<div class="split">
-      <div class="stage"><div class="stage-title"><h3>${s.name} — interactive diagram</h3></div>
-        <div id="space-stage">${(SPACE_SVG[s.id] || SVG.llScenes[s.id])()}</div>
+      <div class="stage">
+        <div id="space-stage">${plate((SPACE_SVG[s.id] || SVG.llScenes[s.id])(), "1." + (D.SPACES.indexOf(s) + 1), esc(s.name) + ". " + esc(s.sub))}</div>
         <div class="stage-controls">
           ${hasRoof ? `<label class="toggle-row"><input type="checkbox" id="roof-toggle" checked> Show roof</label><label class="toggle-row"><input type="checkbox" id="floor-toggle" checked> Show floor</label>` : ""}
-          <span class="hint" id="space-caption">Click a structure to highlight it.</span>
+          <span class="hint" id="space-caption">Tap a structure to highlight it.</span>
         </div>
         <div class="legend"><span><i style="background:var(--artery)"></i>artery</span><span><i style="background:var(--vein)"></i>vein</span><span><i style="background:var(--nerve)"></i>nerve</span><span><i style="background:var(--muscle)"></i>muscle</span><span><i style="background:var(--bone)"></i>bone</span><span><i style="background:var(--lymph)"></i>lymph</span></div>
       </div>
       <div class="panel">
-        <h2>${s.icon} ${s.name}</h2><div class="sub">${s.sub}</div>
+        <h2>${s.name}</h2><div class="sub">${s.sub}</div>
         <p>${s.shape}</p>
         <h4>Boundaries</h4>${kv(s.boundaries)}
         <h4>Roof & floor</h4><p><b>Roof:</b> ${s.roof}</p><p style="margin-top:6px"><b>Floor:</b> ${s.floor}</p>
         <h4>Contents</h4>${tags(s.contents)}
-        <div style="margin-top:8px">${s.contents.map(c => `<div class="small muted" style="padding:3px 0"><b style="color:var(--text)">${esc(c.name)}</b> — ${esc(c.note)}</div>`).join("")}</div>
+        <div style="margin-top:8px">${s.contents.map(c => `<div class="small muted" style="padding:3px 0"><b style="color:var(--text)">${esc(c.name)}</b>: ${esc(c.note)}</div>`).join("")}</div>
         <h4>Communications</h4><ul class="tight">${s.communications.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
         <h4>Clinical correlations</h4>${clinicalBoxes(s.clinical)}
         ${pearlBox(s.pearl)}
@@ -311,12 +337,13 @@ function renderSpaces() {
   const roofG = $("#cub-roof") || $("#pop-roof"), floorG = $("#cub-floor") || $("#pop-floor");
   if (roof && roofG) roof.onchange = () => roofG.style.display = roof.checked ? "" : "none";
   if (floor && floorG) floor.onchange = () => floorG.style.display = floor.checked ? "" : "none";
+  platify(view);
   $$("#space-stage .hit").forEach(g => g.onclick = () => {
     $$("#space-stage .hit").forEach(x => x.classList.remove("selected"));
     g.classList.add("selected");
     const name = g.dataset.struct || g.dataset.part || "";
     const st = D.DISSECTION_STRUCTURES.find(x => x.id === name);
-    $("#space-caption").textContent = st ? st.name + " — " + st.brief : "Highlighted: " + name.replace(/-/g, " ");
+    $("#space-caption").textContent = st ? st.name + ": " + st.brief : "Highlighted: " + name.replace(/-/g, " ");
   });
   bindMarks();
 }
@@ -679,9 +706,9 @@ function weakTopicsHtml() {
   const due = dueCount();
   if (!rows.length) return `<div class="weak-box"><h3>Weakest topics</h3><p class="small muted">Answer a few quiz questions and your weakest topics will show up here.</p></div>`;
   return `<div class="weak-box"><h3>Weakest topics</h3>
-    ${rows.map(t => `<a class="weak-row" href="${t.href}"><span>${t.icon} ${esc(t.name)}</span><span class="weak-bar"><i style="width:${t.acc}%"></i></span><b>${t.acc}%</b></a>`).join("")}
+    ${rows.map(t => `<a class="weak-row" href="${t.href}"><span>${esc(t.name)}</span><span class="weak-bar"><i style="width:${t.acc}%"></i></span><b>${t.acc}%</b></a>`).join("")}
     <p class="small muted">Accuracy across every answer you've given in that topic.</p>
-    <button class="btn accent" id="home-weak">🔁 Review weak spots${due ? ` · ${due} due` : ""}</button></div>`;
+    <button class="btn accent" id="home-weak">Review weak topics${due ? ` · ${due} due` : ""}</button></div>`;
 }
 
 /* ================= MODULE: QUIZ ================= */
@@ -1062,7 +1089,7 @@ function route() {
   }
 }
 function buildNav() {
-  $("#nav").innerHTML = MODULES.map(m => `<div class="nav-item" data-nav="${m.id}"><span class="n-ico">${m.ico}</span>${m.name}${m.num ? `<span class="n-num">${m.num}</span>` : ""}</div>`).join("");
+  $("#nav").innerHTML = MODULES.map(m => `<div class="nav-item${m.num ? "" : " nav-extra"}" data-nav="${m.id}"><span class="n-num">${m.num ? +m.num : ""}</span>${m.name}</div>`).join("");
   $$(".nav-item").forEach(n => n.onclick = () => location.hash = "#/" + n.dataset.nav);
 }
 
