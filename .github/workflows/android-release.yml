@@ -30,7 +30,7 @@ jobs:
           REL=false
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; REL=true
           elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            V=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' js/version.js | head -1); REL=true
+            V=$(sed -nE 's/.*AL_VERSION *= *"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' js/version.js); REL=true
             if gh release view "v$V" >/dev/null 2>&1; then echo "v$V is already released: nothing to do"; REL=skip; fi
           else V="0.0.0-test.${GITHUB_RUN_NUMBER}"; fi
           echo "release=$REL" >> "$GITHUB_OUTPUT"

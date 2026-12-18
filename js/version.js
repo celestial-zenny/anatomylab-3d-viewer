@@ -1,2 +1,2 @@
-/* App version. The Android release workflow overwrites this with the git tag (v1.2.3 -> 1.2.3). */
+/* App version. Change it and push to main to publish a new Android release. */
 window.AL_VERSION = "1.0.0";
