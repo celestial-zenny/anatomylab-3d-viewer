@@ -838,7 +838,7 @@ function quiz3dSetupHtml() {
     <div class="chip-row">${Q3_MODES.map(m => `<button class="chip ${m.id === q3.mode ? "active" : ""}" data-q3mode="${m.id}">${m.name}</button>`).join("")}</div>
     <div class="q3d-layers">${D.LAYERS_3D.map(L => {
       const n = layerCount(L.id), off = !n;
-      return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only") + ((D.STRUCTURES_3D || []).some(s => s.layer === L.id && s.schematic) ? " · schematic course" : "")}</small></label>`;
+      return `<label class="v3d-layer${off ? " off" : ""}"><input type="checkbox" data-q3layer="${L.id}" ${q3.layers.includes(L.id) ? "checked" : ""} ${off ? "disabled" : ""}><i style="background:${L.color}"></i><span>${esc(L.name)}</span><small>${off ? "not in dataset" : n + (nameable(L.id) ? "" : " · find it only") + (() => { const ls = (D.STRUCTURES_3D || []).filter(s => s.layer === L.id), k = ls.filter(s => s.schematic).length; return !k ? "" : k === ls.length ? " · schematic course" : " · partly schematic"; })()}</small></label>`;
     }).join("")}</div>
     <label class="toggle-row q3d-weak"><input type="checkbox" id="q3-weak" ${q3.weak ? "checked" : ""}> <span>Prioritise weak spots <small class="muted">(missed + overdue first, then new)</small></span></label>
     <p class="small muted" id="q3-info"></p>
@@ -853,7 +853,7 @@ function bindQuiz3dSetup() {
     if (!btn) return;
     btn.disabled = !c.length;
     const kb = await q3DownloadKB(); const info = $("#q3-info"); if (!info) return;
-    info.textContent = !c.length ? (q3.layers.length ? "No questions for this mode with these layers. Vessels only work with “Find it”." : "Pick at least one layer.")
+    info.textContent = !c.length ? (q3.layers.length ? "No questions for this mode with these layers. Layers with fewer than 4 structures only work with “Find it”." : "Pick at least one layer.")
       : `${c.length} questions available${due ? ` · ${due} due` : ""} · models ${kbStr(kb.total)}${kb.todo ? `, ${kbStr(kb.todo)} still to download` : ", all saved on this device"}`;
   };
   $$("[data-q3mode]", box).forEach(b => b.onclick = () => { q3.mode = b.dataset.q3mode; $$("[data-q3mode]", box).forEach(x => x.classList.toggle("active", x === b)); refresh(); });
@@ -1066,7 +1066,7 @@ function focusFromArg(arg) {
   const m = /^nerve_(.+)$/.exec(arg); if (m) arg = "nerves." + m[1];
   if (arg.includes(".")) { const [mod, topic] = arg.split("."); return focusFor(mod, topic); }
   const s = D.STRUCTURES_3D.find(x => x.id === arg); if (!s) return null;
-  return { ids: [s.id], title: s.name, sub: D.LAYERS_3D.find(l => l.id === s.layer).name.replace(/s$/, "") + " · right side", study: s.link };
+  return { ids: [s.id], title: s.name, sub: D.LAYERS_3D.find(l => l.id === s.layer).name.replace(/ies$/, "y").replace(/s$/, "") + " · right side", study: s.link };
 }
 let unmount3d = null, load3dSeq = 0;
 const loadScript = src => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });

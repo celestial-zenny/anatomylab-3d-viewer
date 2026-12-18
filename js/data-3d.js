@@ -5,7 +5,8 @@
    in the footer and on the About screen.
    kb = size of the raw STL files (input to tools/glb). The app downloads the compressed
    models/*.glb files instead; their sizes are in models/manifest.json.
-   Nerves are not in BodyParts3D: they are schematic tubes (see the end of STRUCTURES_3D). */
+   Nerves and the main limb vessels are not in BodyParts3D: they are schematic tubes
+   (see the end of STRUCTURES_3D). */
 (function (g) {
 "use strict";
 
@@ -234,7 +235,47 @@ const STRUCTURES_3D = [
   { id: "n-deep-fibular", rg: "ll", name: "Deep fibular nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.7, link: { module: "nerves", topic: "deep-fibular" }, lesions: ["sciatic-l","l5-radic","common-fibular","deep-fibular-l"], match: ["deep fibular","deep peroneal"],
     path: [["tibia", -0.066, 0.379, 0.853], ["tibia", 0.171, 0.439, 0.694], ["tibia", 0.25, 0.424, 0.405], ["tibia", 0.382, 0.273, 0.101], ["talus", 0.463, -0.088, 0.486], ["mt2", 1.176, 0.735, 0.75], ["mt2", 1.059, 0.294, 0.458]] },
   { id: "n-superficial-fibular", rg: "ll", name: "Superficial fibular nerve", layer: "nerve", schematic: true, files: [], kb: 0, r: 1.7, link: { module: "nerves", topic: "superficial-fibular" }, lesions: ["sciatic-l","l5-radic","common-fibular","sup-fibular-l"], match: ["superficial fibular","superficial peroneal"],
-    path: [["tibia", -0.066, 0.379, 0.853], ["fibula", 0.147, 0.313, 0.741], ["fibula", 0.265, 0.375, 0.456], ["tibia", 0.039, 0.348, 0.202], ["tibia", 0.171, 0.045, 0.029], ["mt2", 0, 0.735, 0.833]] }
+    path: [["tibia", -0.066, 0.379, 0.853], ["fibula", 0.147, 0.313, 0.741], ["fibula", 0.265, 0.375, 0.456], ["tibia", 0.039, 0.348, 0.202], ["tibia", 0.171, 0.045, 0.029], ["mt2", 0, 0.735, 0.833]] },
+  /* Main limb arteries and their veins that BodyParts3D lacks: schematic tubes, same format
+     as the nerves above (no lesions list). Veins run alongside their artery. */
+  { id: "axillary-a", name: "Axillary artery", layer: "artery", schematic: true, files: [], kb: 0, r: 2.6, link: { module: "spaces", topic: "axilla" }, match: ["axillary artery","re:axillary a\\."],
+    path: [["clavicle", 0.489, 0.44, 0.486], ["scapula", 0.518, 0.064, 0.671], ["scapula", 0.191, 0.136, 0.418], ["scapula", 0.082, 0.1, 0.241]] },
+  { id: "brachial-a", name: "Brachial artery", layer: "artery", schematic: true, files: [], kb: 0, r: 2.3, link: { module: "spaces", topic: "cubital" }, match: ["brachial artery","re:brachial a\\."],
+    path: [["scapula", 0.082, 0.1, 0.241], ["humerus", 0.713, 0.1, 0.472], ["humerus", 0.574, 0.02, 0.228], ["ulna", 0.941, 0.25, 0.988], ["ulna", 0.706, 0.25, 0.835]] },
+  { id: "radial-a", name: "Radial artery", layer: "artery", schematic: true, files: [], kb: 0, r: 1.6, link: { module: "flow", topic: "wrist" }, match: ["radial artery","re:radial a\\."],
+    path: [["ulna", 0.706, 0.25, 0.835], ["radius", 0.75, 0.358, 0.607], ["radius", 0.4, 0.254, 0.236], ["radius", 0.167, 0.134, 0.052], ["radius", -0.067, 0.09, -0.044], ["mc3", -0.45, 0.367, 0.908]] },
+  { id: "ulnar-a", name: "Ulnar artery", layer: "artery", schematic: true, files: [], kb: 0, r: 1.7, link: { module: "flow", topic: "wrist" }, match: ["ulnar artery","re:ulnar a\\."],
+    path: [["ulna", 0.706, 0.25, 0.835], ["ulna", 0.627, 0.3, 0.585], ["radius", 0.867, 0.358, 0.279], ["radius", 0.767, 0.06, 0.061], ["mc5", 0.55, 0.2, 1.164], ["mc5", 0.45, -0.04, 0.964]] },
+  { id: "sup-palmar-arch", name: "Superficial palmar arch", layer: "artery", schematic: true, files: [], kb: 0, r: 1.2, link: { module: "flow", topic: "wrist" }, match: ["superficial palmar arch"],
+    path: [["mc5", 0.45, -0.04, 0.964], ["mc5", 0.1, -0.44, 0.6], ["mc3", 0.55, -0.567, 0.523], ["mc3", -0.45, -0.3, 0.662]] },
+  { id: "deep-palmar-arch", name: "Deep palmar arch", layer: "artery", schematic: true, files: [], kb: 0, r: 1.2, link: { module: "flow", topic: "wrist" }, match: ["deep palmar arch"],
+    path: [["mc3", -0.45, 0.367, 0.908], ["mc3", 0.25, 0.167, 0.846], ["mc3", 1.05, 0.133, 0.846], ["mc5", 0.3, 0.32, 0.909]] },
+  { id: "axillary-v", name: "Axillary vein", layer: "vein", schematic: true, files: [], kb: 0, r: 3, link: { module: "spaces", topic: "axilla" }, match: ["axillary vein","re:axillary v\\."],
+    path: [["clavicle", 0.453, 0.38, 0.429], ["scapula", 0.609, 0.009, 0.658], ["scapula", 0.282, 0.082, 0.405], ["scapula", 0.173, 0.045, 0.228]] },
+  { id: "brachial-v", name: "Brachial veins", layer: "vein", schematic: true, files: [], kb: 0, r: 1.8, link: { module: "spaces", topic: "cubital" }, match: ["re:brachial veins?","re:brachial v\\."],
+    path: [["scapula", 0.136, 0.055, 0.241], ["humerus", 0.772, 0, 0.472], ["humerus", 0.634, -0.08, 0.228], ["ulna", 1.059, 0.188, 0.988], ["ulna", 0.824, 0.188, 0.835]] },
+  { id: "radial-v", name: "Radial veins", layer: "vein", schematic: true, files: [], kb: 0, r: 1.2, link: { module: "flow", topic: "wrist" }, match: ["re:radial veins?"],
+    path: [["ulna", 0.804, 0.2, 0.835], ["radius", 0.833, 0.299, 0.607], ["radius", 0.483, 0.194, 0.236], ["radius", 0.25, 0.075, 0.052]] },
+  { id: "ulnar-v", name: "Ulnar veins", layer: "vein", schematic: true, files: [], kb: 0, r: 1.2, link: { module: "flow", topic: "wrist" }, match: ["re:ulnar veins?"],
+    path: [["ulna", 0.608, 0.2, 0.835], ["radius", 0.983, 0.358, 0.629], ["radius", 0.783, 0.299, 0.279], ["radius", 0.683, 0, 0.061]] },
+  { id: "femoral-a", rg: "ll", name: "Femoral artery", layer: "artery", schematic: true, files: [], kb: 0, r: 3, link: { module: "spaces", topic: "femoral-triangle" }, match: ["femoral artery","re:femoral a\\.","superficial femoral"],
+    path: [["hip-bone", 0.641, -0.022, 0.327], ["hip-bone", 0.57, 0.087, 0.149], ["femur", 0.67, -0.027, 0.675], ["femur", 0.616, 0.16, 0.448], ["femur", 0.58, 0.48, 0.243]] },
+  { id: "popliteal-a", rg: "ll", name: "Popliteal artery", layer: "artery", schematic: true, files: [], kb: 0, r: 2.8, link: { module: "spaces", topic: "popliteal" }, match: ["popliteal artery","re:popliteal a\\."],
+    path: [["femur", 0.58, 0.48, 0.243], ["femur", 0.58, 0.853, 0.152], ["femur", 0.625, 1.067, 0.061], ["tibia", 0.539, 0.985, 0.925], ["tibia", 0.513, 0.833, 0.809]] },
+  { id: "ant-tibial-a", rg: "ll", name: "Anterior tibial artery", layer: "artery", schematic: true, files: [], kb: 0, r: 1.8, link: { module: "flow", topic: "knee" }, match: ["anterior tibial artery","re:anterior tibial a\\."],
+    path: [["tibia", 0.513, 0.833, 0.809], ["tibia", 0.25, 0.561, 0.757], ["tibia", 0.303, 0.348, 0.462], ["tibia", 0.408, 0.197, 0.116], ["tibia", 0.5, 0.076, -0.014]] },
+  { id: "dorsalis-pedis-a", rg: "ll", name: "Dorsalis pedis artery", layer: "artery", schematic: true, files: [], kb: 0, r: 1.5, link: { module: "flow", topic: "plantar" }, match: ["dorsalis pedis"],
+    path: [["tibia", 0.5, 0.076, -0.014], ["mt2", 1.294, 0.956, 0.917], ["mt2", 1.176, 0.662, 0.75], ["mt2", 1.059, 0.441, 0.625]] },
+  { id: "post-tibial-a", rg: "ll", name: "Posterior tibial artery", layer: "artery", schematic: true, files: [], kb: 0, r: 1.9, link: { module: "spaces", topic: "tarsal-tunnel" }, match: ["posterior tibial artery","re:posterior tibial a\\."],
+    path: [["tibia", 0.513, 0.833, 0.809], ["tibia", 0.592, 0.727, 0.549], ["tibia", 0.684, 0.742, 0.231], ["tibia", 0.882, 0.894, 0.017], ["talus", 1.024, 0.719, 0], ["calcaneus", 0.761, 0.055, 0.32]] },
+  { id: "femoral-v", rg: "ll", name: "Femoral vein", layer: "vein", schematic: true, files: [], kb: 0, r: 3.4, link: { module: "spaces", topic: "femoral-triangle" }, match: ["femoral vein","re:femoral v\\."],
+    path: [["hip-bone", 0.727, -0.007, 0.327], ["hip-bone", 0.641, 0.116, 0.149], ["femur", 0.732, 0.04, 0.675], ["femur", 0.661, 0.253, 0.448], ["femur", 0.607, 0.587, 0.243]] },
+  { id: "popliteal-v", rg: "ll", name: "Popliteal vein", layer: "vein", schematic: true, files: [], kb: 0, r: 3, link: { module: "spaces", topic: "popliteal" }, match: ["popliteal vein","re:popliteal v\\."],
+    path: [["femur", 0.607, 0.56, 0.243], ["femur", 0.545, 0.933, 0.152], ["femur", 0.589, 1.147, 0.061], ["tibia", 0.487, 1.076, 0.925], ["tibia", 0.461, 0.924, 0.809]] },
+  { id: "ant-tibial-v", rg: "ll", name: "Anterior tibial veins", layer: "vein", schematic: true, files: [], kb: 0, r: 1.3, link: { module: "flow", topic: "knee" }, match: ["re:anterior tibial veins?"],
+    path: [["tibia", 0.513, 0.924, 0.809], ["tibia", 0.316, 0.606, 0.757], ["tibia", 0.368, 0.394, 0.462], ["tibia", 0.474, 0.242, 0.116], ["talus", 0.61, -0.07, 0.571]] },
+  { id: "post-tibial-v", rg: "ll", name: "Posterior tibial veins", layer: "vein", schematic: true, files: [], kb: 0, r: 1.4, link: { module: "spaces", topic: "tarsal-tunnel" }, match: ["re:posterior tibial veins?"],
+    path: [["tibia", 0.513, 0.924, 0.809], ["tibia", 0.645, 0.803, 0.549], ["tibia", 0.737, 0.818, 0.231], ["tibia", 0.934, 0.97, 0.017], ["talus", 1.122, 0.807, 0], ["calcaneus", 0.848, 0.123, 0.32]] }
 ];
 
 const stlUrl = file => BP3D_BASE + file + ".stl";

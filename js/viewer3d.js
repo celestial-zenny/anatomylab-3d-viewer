@@ -78,7 +78,7 @@ export function mount(el, api, focus, opts) {
             <input type="checkbox" data-layer="${L.id}" ${L.id === "bone" || (quizMode && (opts.layers || []).includes(L.id)) ? "checked" : ""} ${L.items.length ? "" : "disabled"}>
             <i style="background:#${LAYER_COLORS[L.id].toString(16).padStart(6, "0")}"></i>
             <span>${esc(L.name)}</span>
-            <small data-layerinfo="${L.id}">${L.items.length ? `${L.items.length}${L.items[0].schematic ? " · schematic course" : ""}` : "not in dataset"}</small></label>`).join("")}
+            <small data-layerinfo="${L.id}">${L.items.length ? `${L.items.length}${L.items.some(s => s.schematic) ? L.items.every(s => s.schematic) ? " · schematic course" : " · partly schematic" : ""}` : "not in dataset"}</small></label>`).join("")}
         </div>
         <p class="small muted" id="v3d-cachenote"></p>
         <div class="panel v3d-info" id="v3d-info"><p class="hint">Tap a structure to identify it. Drag to rotate, pinch to zoom, two-finger drag to pan.</p></div>
@@ -163,7 +163,7 @@ export function mount(el, api, focus, opts) {
     })().catch(e => { delete groups[key]; throw e; });
     return groups[key];
   }
-  /* Nerves (not in BodyParts3D): a tube along a smooth curve through landmark points. Each
+  /* Nerves and main vessels missing from BodyParts3D: a tube along a smooth curve through landmark points. Each
      point is a fraction of a bone's bounding box, so the course follows the bone model. */
   let hitMat = null;
   function addTube(s, root) {
@@ -176,7 +176,7 @@ export function mount(el, api, focus, opts) {
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
     const segs = Math.max(24, Math.round(curve.getLength() / 4));
     const hurt = injured.has(s.id);
-    const mat = new THREE.MeshStandardMaterial({ color: hurt ? 0xd8322a : LAYER_COLORS.nerve, roughness: 0.45, emissive: hurt ? 0xff2a1a : 0x000000, emissiveIntensity: hurt ? 0.55 : 0.45 });
+    const mat = new THREE.MeshStandardMaterial({ color: hurt ? 0xd8322a : LAYER_COLORS[s.layer], roughness: 0.45, emissive: hurt ? 0xff2a1a : 0x000000, emissiveIntensity: hurt ? 0.55 : 0.45 });
     state[s.id].material = mat;
     if (!hitMat) hitMat = new THREE.MeshBasicMaterial({ visible: false });
     [[s.r, mat, 10], [Math.max(s.r * 2.2, 5), hitMat, 6]].forEach(([r, m, radial]) => { // thin tube + wider invisible one so it's easy to tap
@@ -304,7 +304,7 @@ export function mount(el, api, focus, opts) {
     const s = S.find(x => x.id === id), L = D.LAYERS_3D.find(l => l.id === s.layer);
     label.innerHTML = `${esc(s.name)}${s.schematic ? " · schematic course" : ""}${paralysed.has(id) ? " · paralysed" : ""}${injured.has(id) ? " · injured" : ""} <a href="#" id="v3d-label-go">study →</a>`;
     $("#v3d-label-go").onclick = e => { e.preventDefault(); goTopic(s.link.module, s.link.topic); };
-    info.innerHTML = `<h2>${esc(s.name)}</h2><div class="sub">${esc(L.name.replace(/s$/, ""))} · right side · ${s.schematic ? "schematic course" : s.files.length > 1 ? s.files.length + " parts" : "1 part"}${injured.has(id) ? ` · <b class="v3d-red">injured in ${esc(lesion.name)}</b>` : ""}${paralysed.has(id) ? ` · <b class="v3d-red">paralysed in ${esc(lesion.name)}</b>` : ""}</div>
+    info.innerHTML = `<h2>${esc(s.name)}</h2><div class="sub">${esc(L.name.replace(/ies$/, "y").replace(/s$/, ""))} · right side · ${s.schematic ? "schematic course" : s.files.length > 1 ? s.files.length + " parts" : "1 part"}${injured.has(id) ? ` · <b class="v3d-red">injured in ${esc(lesion.name)}</b>` : ""}${paralysed.has(id) ? ` · <b class="v3d-red">paralysed in ${esc(lesion.name)}</b>` : ""}</div>
       ${studyBtn(s.link.module, s.link.topic)}
       <button class="btn ghost small" id="v3d-back" style="width:100%;justify-content:center;margin-top:8px">${focus ? "← Back to " + esc(lesion ? lesion.name : focus.title) : "Clear selection"}</button>`;
     bindPanel(); paint();
@@ -399,8 +399,9 @@ export function mount(el, api, focus, opts) {
     Promise.all([D.modelManifest(), D.modelKB(S)]).then(([man, kb]) => {
       if (dead) return;
       layers.forEach(L => { // layer sizes from the manifest
-        const small = el.querySelector(`[data-layerinfo="${L.id}"]`), f = L.items.length && man.files[D.groupKey(L.items[0])];
-        if (small && f && !L.items[0].schematic) small.textContent = `${L.items.length} · ${mb(f.kb)}`;
+        const small = el.querySelector(`[data-layerinfo="${L.id}"]`);
+        const mixed = L.items.some(s => s.schematic), real = L.items.find(s => !s.schematic), fr = real && man.files[D.groupKey(real)];
+        if (small && fr) small.textContent = `${L.items.length} · ${mb(fr.kb)}${mixed ? " · partly schematic" : ""}`;
       });
       const note = $("#v3d-cachenote"); if (!note) return;
       note.textContent = kb.todo < kb.total ? `${mb(kb.total - kb.todo)} of ${mb(kb.total)} saved on this device, so it won't download again.` : `Models (${mb(kb.total)} in all) download once, then load from this device.`;
